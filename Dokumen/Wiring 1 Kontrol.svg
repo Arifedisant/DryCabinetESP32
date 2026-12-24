@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 790" width="1400" height="790"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#1b2430}.h{font-size:26px;font-weight:700}.t{font-size:18px;font-weight:700}.p{font-size:16px}.n{font-size:15px;fill:#4a5565}.b{fill:#f4f7fb;stroke:#34465c;stroke-width:2}.w{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.r{stroke:#d22f27}.k{stroke:#20242a}.o{stroke:#e08a00}.g{stroke:#1f8a4c}.u{stroke:#2563c9}.v{stroke:#7b3fb5}.d{fill:none;stroke:#7a8797;stroke-width:2;stroke-dasharray:8 6}.e{text-anchor:end}.m{text-anchor:middle}</style><rect width="1400" height="790" fill="#fff"/>
+<text class="h" x="50" y="48">Lembar 1: kabel kontrol ESP32</text><text class="n" x="50" y="74">Posisi pin di gambar tidak sama dengan urutan di papan. Ikuti tulisan pada pin.</text>
+<rect class="b" x="50" y="105" width="260" height="330" rx="10"/><text class="t" x="70" y="135">Layar OLED 2,42" SSD1309</text>
+<rect class="b" x="50" y="475" width="260" height="220" rx="10"/><text class="t" x="70" y="505">Sensor GY-SHT31</text>
+<rect class="b" x="560" y="105" width="280" height="590" rx="10"/><text class="t m" x="700" y="135">ESP32 DevKit V1</text>
+<rect class="b" x="1090" y="105" width="260" height="380" rx="10"/><text class="t" x="1110" y="135">Papan 4 relay 5 V</text>
+<path class="w k" d="M310 170H560"/><text class="p e" x="298" y="176">VSS (GND)</text><text class="p" x="574" y="176">GND</text>
+<path class="w r" d="M310 208H560"/><text class="p e" x="298" y="214">VDD</text><text class="p" x="574" y="214">3V3</text>
+<path class="w o" d="M310 246H560"/><text class="p e" x="298" y="252">SCLK</text><text class="p" x="574" y="252">D18</text>
+<path class="w u" d="M310 284H560"/><text class="p e" x="298" y="290">SDA</text><text class="p" x="574" y="290">D23</text>
+<path class="w g" d="M310 322H560"/><text class="p e" x="298" y="328">RES</text><text class="p" x="574" y="328">D4</text>
+<path class="w v" d="M310 360H560"/><text class="p e" x="298" y="366">DC</text><text class="p" x="574" y="366">D17 (TX2)</text>
+<path class="w u" d="M310 398H560"/><text class="p e" x="298" y="404">CS</text><text class="p" x="574" y="404">D5</text>
+<path class="w r" d="M310 540H560"/><text class="p e" x="298" y="546">VIN</text><text class="p" x="574" y="546">3V3</text>
+<path class="w k" d="M310 578H560"/><text class="p e" x="298" y="584">GND</text><text class="p" x="574" y="584">GND</text>
+<path class="w u" d="M310 616H560"/><text class="p e" x="298" y="622">SDA / RH</text><text class="p" x="574" y="622">D21</text>
+<path class="w o" d="M310 654H560"/><text class="p e" x="298" y="660">SCL / T</text><text class="p" x="574" y="660">D22</text>
+<path class="w o" d="M840 170H1090"/><text class="p e" x="826" y="176">D25</text><text class="p" x="1104" y="176">IN1  (K1 kipas)</text>
+<path class="w g" d="M840 246H1090"/><text class="p e" x="826" y="252">D33</text><text class="p" x="1104" y="252">IN3  (K3 lampu)</text>
+<path class="w u" d="M840 284H1090"/><text class="p e" x="826" y="290">D26</text><text class="p" x="1104" y="290">IN4  (K4 pengering)</text>
+<path class="w k" d="M840 322H1090"/><text class="p e" x="826" y="328">GND</text><text class="p" x="1104" y="328">GND</text>
+<text class="n" x="1104" y="214">IN2  (K2) kosong</text>
+<path class="w r" d="M960 380H1090M960 418H1090"/><text class="p" x="1104" y="386">VCC</text><text class="p" x="1104" y="424">JD-VCC (jumper dipasang)</text><text class="p e" x="948" y="405">5 V step down</text>
+<text class="n" x="1104" y="464">VCC jangan ke 3V3</text>
+<path class="w r" d="M840 578H1000"/><path class="w k" d="M840 616H1000"/><text class="p e" x="826" y="584">VIN</text><text class="p e" x="826" y="622">GND</text><text class="p" x="1012" y="584">5 V step down (lembar 2)</text><text class="p" x="1012" y="622">GND step down (lembar 2)</text>
+<text class="n" x="50" y="735">Pin AD dan AL di sensor dibiarkan kosong. Semua GND disatukan.</text><text class="n" x="50" y="761">Jangan pasang kabel USB laptop dan 5 V step down bersamaan.</text></svg>
