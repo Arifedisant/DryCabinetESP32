@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1130" width="1400" height="1130"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#1b2430}.h{font-size:26px;font-weight:700}.t{font-size:18px;font-weight:700}.p{font-size:16px}.n{font-size:15px;fill:#4a5565}.b{fill:#f4f7fb;stroke:#34465c;stroke-width:2}.w{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.r{stroke:#d22f27}.k{stroke:#20242a}.o{stroke:#e08a00}.g{stroke:#1f8a4c}.u{stroke:#2563c9}.v{stroke:#7b3fb5}.d{fill:none;stroke:#7a8797;stroke-width:2;stroke-dasharray:8 6}.e{text-anchor:end}.m{text-anchor:middle}</style><rect width="1400" height="1130" fill="#fff"/>
+<text class="h" x="50" y="48">Sheet 2: power, relays, and loads</text>
+<rect class="b" x="50" y="80" width="220" height="100" rx="10"/><text class="t m" x="160" y="122">Adapter</text><text class="p m" x="160" y="150">12 V 5 A</text>
+<rect class="b" x="430" y="80" width="260" height="100" rx="10"/><text class="t m" x="560" y="122">Step-down</text><text class="p m" x="560" y="150">output 5.0 to 5.1 V</text>
+<path class="w r" d="M270 112H430"/><path class="w k" d="M270 150H430"/><text class="p m" x="350" y="102">+12 V</text><text class="p m" x="350" y="172">GND</text>
+<path class="w r" d="M690 112H770V230"/><path class="w k" d="M690 150H730V270"/>
+<path class="w r" d="M50 230H1350"/><path class="w k" d="M50 270H1350"/><text class="t" x="1240" y="220">5 V</text><text class="t" x="1240" y="294">GND</text>
+<circle cx="110" cy="230" r="6"/><circle cx="380" cy="230" r="6"/><circle cx="470" cy="230" r="6"/><circle cx="770" cy="230" r="6"/><circle cx="210" cy="270" r="6"/><circle cx="580" cy="270" r="6"/><circle cx="730" cy="270" r="6"/><circle cx="1190" cy="270" r="6"/><text class="n" x="50" y="500">Black dot = connected. Lines that only cross are not connected.</text>
+<rect class="b" x="50" y="340" width="220" height="100" rx="10"/><text class="p m" x="110" y="368">VIN</text><text class="p m" x="210" y="368">GND</text><text class="t m" x="160" y="412">ESP32</text>
+<path class="w r" d="M110 230V340"/><path class="w k" d="M210 270V340"/>
+<rect class="b" x="330" y="340" width="300" height="100" rx="10"/><text class="p m" x="380" y="368">VCC</text><text class="p m" x="470" y="368">JD-VCC</text><text class="p m" x="580" y="368">GND</text><text class="t m" x="480" y="412">Relay board (control side)</text>
+<path class="w r" d="M380 230V340M470 230V340"/><path class="w k" d="M580 270V340"/>
+<rect class="b" x="730" y="340" width="230" height="130" rx="10"/><text class="t" x="750" y="455">K1</text><text class="p m" x="770" y="368">COM</text><text class="p e" x="948" y="396">NO</text><text class="n e" x="948" y="440">NC not used</text><path class="w k" d="M800 400L880 372"/><circle cx="800" cy="400" r="5"/><circle cx="890" cy="391" r="5"/>
+<path class="w r" d="M770 230V340"/><path class="w r" d="M770 378V400H800M890 391H905M960 391H1080"/>
+<rect class="b" x="1080" y="340" width="220" height="130" rx="10"/><text class="p" x="1094" y="397">+</text><text class="t m" x="1190" y="412">5 V fan</text><text class="p m" x="1190" y="368">−</text><path class="w k" d="M1190 270V340"/>
+<rect class="d" x="50" y="530" width="1300" height="300" rx="14"/><text class="t" x="70" y="562">Drying: cut only the RED wire of the 3-wire plug (J5)</text>
+<rect class="b" x="80" y="590" width="250" height="210" rx="10"/><text class="t m" x="205" y="622">Cabinet control board</text>
+<text class="p e" x="318" y="666">KANG (command)</text><text class="p e" x="318" y="726">+5 V</text><text class="p e" x="318" y="766">GND</text>
+<rect class="b" x="480" y="595" width="230" height="105" rx="10"/><text class="t" x="575" y="622">K4</text><text class="p" x="492" y="650">COM</text><text class="p e" x="698" y="650">NC</text><text class="n m" x="595" y="692">NO not used</text><path class="w k" d="M540 664H660"/><circle cx="540" cy="664" r="5"/><circle cx="660" cy="664" r="5"/>
+<path class="w r" d="M330 660H480M710 660H860"/><text class="p m" x="405" y="648">red</text><text class="p m" x="785" y="648">red</text>
+<path class="w" stroke="#aab4c0" d="M330 720H860"/><path class="w k" d="M330 760H860"/><text class="p m" x="595" y="745">white and black: do not cut</text>
+<rect class="b" x="860" y="590" width="200" height="210" rx="10"/><text class="t m" x="960" y="622">Power board</text><text class="p" x="872" y="700">J5</text><text class="p e" x="1048" y="666">J4</text><text class="p e" x="1048" y="766">J2</text>
+<rect class="b" x="1140" y="620" width="180" height="70" rx="10"/><text class="t m" x="1230" y="662">Peltier</text>
+<rect class="b" x="1140" y="725" width="180" height="75" rx="10"/><text class="p m" x="1230" y="757">5 V step-down</text><text class="p m" x="1230" y="780">from 12 V 2 A adapter</text>
+<path class="w r" d="M1060 645H1140"/><path class="w k" d="M1060 670H1140"/><path class="w r" d="M1060 748H1140"/><path class="w k" d="M1060 775H1140"/>
+<rect class="d" x="50" y="860" width="1300" height="190" rx="14"/><text class="t" x="70" y="892">Light: K3 in parallel with the original light switch</text>
+<rect class="b" x="80" y="915" width="180" height="70" rx="10"/><text class="t m" x="170" y="957">Light +</text>
+<path class="w r" d="M260 950H430V925H520M600 925H730V950H900M430 950V1005H520M620 1005H730V950"/>
+<path class="w k" d="M520 925L596 905"/><circle cx="520" cy="925" r="5"/><circle cx="604" cy="925" r="5"/><text class="p" x="625" y="912">original switch</text>
+<path class="w k" d="M530 1005L606 983"/><circle cx="530" cy="1005" r="5"/><circle cx="614" cy="1005" r="5"/><text class="p" x="440" y="1032">K3 COM</text><text class="p" x="625" y="1032">K3 NO</text>
+<rect class="b" x="900" y="915" width="180" height="70" rx="10"/><text class="t m" x="990" y="957">Cabinet LED</text><path class="w k" d="M1080 950H1180"/><text class="p" x="1194" y="956">Light GND</text>
+<text class="n" x="50" y="1082">Both K3 wires must come from the same switch line. Light plus and minus on K3 will short when the relay turns on.</text>
+<text class="n" x="50" y="1108">12 V must never enter the cabinet: only the 5 V step-down output goes to J2. With the ESP32 off, K4 rests on NC and the cabinet dries as it did originally.</text></svg>

@@ -1,40 +1,38 @@
 # Dry Cabinet ESP32
 
-Memperbaiki lemari kering kamera **Andbon AD-80S** yang mengeringkan terus, memakai ESP32, layar OLED, dan aplikasi Android.
+Repairs an **Andbon AD-80S** camera dry cabinet that never stops drying, using an ESP32, an OLED screen and an Android app.
 
-*A repair and upgrade for an over-drying camera dry cabinet: ESP32 controller, OLED screen, Android app. Documentation is in Indonesian; the screen and app are in English.*
+The original control board is faulty: set to 42%, the cabinet dropped to 36%. This controller interrupts the drying command at 42% and reconnects it at 45%.
 
-Papan kontrol bawaannya rusak: disetel 42%, kelembapannya turun sampai 36%. Alat ini memutus perintah pengeringnya di 42% dan menyambungkannya lagi di 45%.
+## Features
 
-## Fitur
+- OLED screen: humidity, temperature, clock, water drop animation, fan and light status
+- Android app: graphs from 24 hours to 30 days, settings, relay test, alerts
+- The light turns on when the door is opened, the screen turns off during quiet hours
+- Firmware updates over WiFi, with automatic rollback if a new version fails
+- Works on the home WiFi only, with no outside server
+- If the ESP32 loses power, the cabinet behaves as it did originally
 
-- Layar OLED: kelembapan, suhu, jam, animasi embun, status kipas dan lampu
-- Aplikasi Android: grafik 24 jam sampai 30 hari, setelan, tes relay, peringatan
-- Lampu menyala sendiri saat pintu dibuka, layar mati saat jam malam
-- Update program lewat WiFi, kembali ke versi lama kalau versi baru gagal
-- Bekerja di WiFi rumah saja, tanpa server luar
-- Kalau ESP32 mati, lemari kembali bekerja seperti bawaannya
+## Contents
 
-## Isi
-
-| Folder | Isi |
+| Location | Content |
 |---|---|
-| [Dokumen/Bahan.md](Dokumen/Bahan.md) | Daftar komponen dan alat |
-| [Dokumen/Shop Manual.md](Dokumen/Shop%20Manual.md) | Buku servis: pemasangan, pengujian, mencari gangguan |
-| [Wiring 1](Dokumen/Wiring%201%20Kontrol.png) dan [Wiring 2](Dokumen/Wiring%202%20Daya%20dan%20Relay.png) | Wiring diagram (PNG dan SVG) |
-| [Program ESP32/DryCabinet](Program%20ESP32/DryCabinet) | Program ESP32 (Arduino) |
-| [Aplikasi Android](Aplikasi%20Android) | Kode aplikasi (Kotlin, Jetpack Compose) |
-| [APK](APK) | Aplikasi siap pasang |
+| [Docs/Parts List.md](Docs/Parts%20List.md) | Parts and tools |
+| [Docs/Shop Manual.md](Docs/Shop%20Manual.md) | Service manual: installation, testing, troubleshooting |
+| [Wiring 1](Docs/Wiring%201%20Control.png) and [Wiring 2](Docs/Wiring%202%20Power%20and%20Relays.png) | Wiring diagrams (PNG and SVG) |
+| [ESP32 Firmware/DryCabinet](ESP32%20Firmware/DryCabinet) | ESP32 firmware (Arduino) |
+| [Android App](Android%20App) | App source (Kotlin, Jetpack Compose) |
+| [APK](APK) | Ready-to-install app |
 
-Mulai dari [Shop Manual](Dokumen/Shop%20Manual.md).
+Start with the [Shop Manual](Docs/Shop%20Manual.md).
 
-![Wiring daya dan relay](Dokumen/Wiring%202%20Daya%20dan%20Relay.png)
+![Power and relay wiring](Docs/Wiring%202%20Power%20and%20Relays.png)
 
 ## Status
 
-Masih dalam masa percobaan. Lemari **belum terbukti** bertahan di 42 sampai 45%, jadi pakai dengan pengawasan. Risiko pada kamera dan listrik ditanggung pemakai.
+This is a trial build. The cabinet is **not yet proven** to hold 42 to 45%, so keep an eye on it. You are responsible for any risk to your camera gear and wiring.
 
-## Membangun sendiri
+## Building
 
-- **ESP32:** Arduino IDE, paket esp32 2.0.17, library U8g2, papan *DOIT ESP32 DEVKIT V1*
-- **Android:** JDK 17 dan Android SDK 36, lalu `gradlew :app:assembleRelease` di folder `Aplikasi Android`
+- **ESP32:** Arduino IDE, esp32 board package 2.0.17, U8g2 library, board *DOIT ESP32 DEVKIT V1*
+- **Android:** JDK 17 and Android SDK 36, then `gradlew :app:assembleRelease` in `Android App`
