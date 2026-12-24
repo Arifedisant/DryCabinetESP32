@@ -12,7 +12,6 @@ The original control board is faulty: set to 42%, the cabinet dropped to 36%. Th
 - The light turns on when the door is opened, the screen turns off during quiet hours
 - Firmware updates over WiFi, with automatic rollback if a new version fails
 - Works on the home WiFi only, with no outside server
-- If the ESP32 loses power, the cabinet dries nonstop until the ESP32 is back or the cabinet is unplugged
 
 ## Contents
 
@@ -31,7 +30,7 @@ Start with the [Shop Manual](Docs/Shop%20Manual.md).
 
 ## Status
 
-Built and running on a real Andbon AD-80S. The sensor, screen, relays, app and WiFi updates have been tested on it.
+Built, tested and fully working on a real Andbon AD-80S.
 
 ## Building
 

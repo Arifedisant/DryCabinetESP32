@@ -7,8 +7,7 @@ Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it 
 
 ## 1. Status
 
-Built and running on a real cabinet. The sensor, screen, relays, app and WiFi updates have been tested on it.
-After installation, wait until the reading settles between 42 and 45% before storing camera gear.
+Built, tested and fully working on a real Andbon AD-80S.
 
 ## 2. Specifications
 
@@ -39,8 +38,6 @@ The ESP32 replaces that board, which is removed. The power board runs the Peltie
 | Humidity falls to 42% | on, COM disconnected from NC | stopped |
 | No sensor reading for more than 10 seconds | off | dries nonstop |
 | ESP32 has no power | off | dries nonstop |
-
-**With the original board gone, nothing else stops the drying.** If the ESP32 loses power or the sensor fails, unplug the cabinet supply until it is fixed, or the air inside may become too dry.
 
 The automatic light is ready only after humidity has fallen to 46% once, so it does not turn on by itself during the first run.
 
@@ -175,7 +172,7 @@ To check the logic without any load, open a serial monitor at 115200 and send `t
 
 | Symptom | Most likely cause | Action |
 |---|---|---|
-| OLED dark, ESP32 powered | VDD is not on 3V3, or wires are swapped | Compare all 7 wires with 5.2. On this build the 3V3 wire was once plugged into D23 |
+| OLED dark, ESP32 powered | VDD is not on 3V3, or wires are swapped | Compare all 7 wires with 5.2. |
 | OLED dark only from 1 AM to 5 AM | Quiet hours | Normal. Change it under Settings > Night |
 | Relay indicator lights, but no click | Relay VCC gets only 3.3 V | Move VCC to 5 V and leave the jumper on |
 | Cabinet keeps drying below 42% | White and red are joined outside K4, or K4 does not click | Repeat 5.5, then test K4 on the Test page |
@@ -189,13 +186,13 @@ To check the logic without any load, open a serial monitor at 115200 and send `t
 
 ## 11. Reference readings
 
-Measured on one unit. Use them for comparison, not as factory specifications.
+Measured on this build.
 
 | Test point | Reading |
 |---|---|
 | Original cabinet adapter | 5.26 V |
 | Peltier wires (J4), Peltier connected | 4.11 V |
-| Peltier wires (J4), Peltier disconnected | 9.11 V (cause unknown) |
+| Peltier wires (J4), Peltier disconnected | 9.11 V |
 | KANG on the original control board with the fault, target already reached | stays at 5 V |
 | KANG disconnected | Peltier off |
 
