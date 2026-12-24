@@ -3,8 +3,8 @@
 #include <stdint.h>
 #include <math.h>
 
-#define FW_CODE 112                         // raise both for every release
-#define FW_NAME "1.0.12"
+#define FW_CODE 114                         // raise both for every release
+#define FW_NAME "1.0.14"
 #define FW_MARK "DRYCABINET-FW1"            // must be inside any .bin accepted by the updater
 #define OWNER "Arif Edi Sant"               // bottom right corner of the screen
 #define FW_STR2(x) #x

@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dry Cabinet">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0a121c">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/apple-touch-icon.png">
+<title>Dry Cabinet</title>
+<style>
+:root{color-scheme:dark;--bg:#0a121c;--card:#13202f;--line:#24364a;--ink:#eaf2fb;--dim:#9db1c6;--blue:#4da3ff;--green:#45c48b;--amber:#f2b84b;--red:#ff7a70;--pick:#1b3b5e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+main{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 100px) calc(env(safe-area-inset-left) + 20px)}
+section,.group{display:flex;flex-direction:column;gap:14px}
+h1{font-size:28px;line-height:1.2;margin:0;font-weight:600}
+h2{font-size:18px;margin:0;font-weight:600}
+p{margin:0}.dim,small{color:var(--dim)}small{display:block;font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card,.group{background:var(--card);border-radius:20px;padding:18px}
+.row{display:flex;align-items:center;gap:14px}.row>div:first-child,.grow{flex:1;min-width:0}
+.btn{width:100%;min-height:54px;border-radius:27px;padding:10px 20px;background:var(--blue);color:#04182d;font-weight:600}
+.btn.line{background:none;border:1px solid #5b7188;color:var(--ink);font-weight:500}
+.btn.text{background:none;color:var(--blue);font-weight:500}.btn.red{color:var(--red)}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#connect{min-height:78vh;justify-content:center;gap:16px}
+#code{width:100%;font-size:30px;letter-spacing:8px;text-align:center;padding:14px;border-radius:14px;border:1px solid #5b7188;background:var(--card);-webkit-user-select:text;user-select:text}
+.err{color:var(--red);min-height:1.35em}
+.steps{margin:0;padding-left:24px;display:grid;gap:12px}
+.banner{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:16px}.banner b{font-weight:600}
+.fade{opacity:.45}
+#gauge{position:relative;max-width:360px;width:100%;margin:auto}#gauge svg{display:block;width:100%}
+#needle{transition:transform .9s ease-out;transform-origin:150px 150px}
+#mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#rh{font-size:72px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}#rh.none{font-size:32px}
+#rh i{font-size:26px;font-style:normal;font-weight:400;color:var(--dim)}
+#mode{font-size:20px;font-weight:500;display:flex;gap:8px;align-items:center;margin-bottom:6px}
+#dot{width:10px;height:10px;border-radius:5px}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px}
+.tile b{display:block;font-size:20px;font-weight:600;margin-top:4px;white-space:nowrap}.tile small{margin-top:6px}
+.tiles.three .tile{padding:16px 14px}
+.on #blades{animation:spin 1.1s linear infinite}#blades{transform-origin:12px 12px}.on.fan{color:var(--blue)}.fan{color:var(--dim)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#light{width:100%;text-align:left;background:var(--card);border-radius:24px;padding:22px;display:flex;align-items:center;gap:18px;transition:background .25s}
+#light svg{width:34px;height:34px;color:var(--dim)}#light b{font-size:20px;font-weight:600}
+#light.lit{background:#ffd66b;color:#3a2a00}#light.lit svg,#light.lit small{color:#3a2a00}
+.sw{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;margin:0;flex:none;transition:background .2s;cursor:pointer}
+.sw:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:transform .2s}
+.sw:checked{background:var(--green)}.sw:checked:after{transform:translateX(22px)}.sw:disabled{opacity:.45}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #5b7188;border-radius:24px;overflow:hidden}
+.seg button{background:none;min-height:46px;font-size:15px}.seg button+button{border-left:1px solid #5b7188}.seg [aria-pressed=true]{background:var(--pick)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{background:none;border:1px solid #5b7188;border-radius:12px;padding:0 14px;min-height:44px;font-size:15px}.chips [aria-pressed=true]{background:var(--pick);border-color:var(--pick)}
+canvas{display:block;width:100%;touch-action:pan-y}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.head span{font-size:14px;color:var(--dim);text-align:right}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--blue);touch-action:pan-y}
+select{appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;min-width:96px;background:var(--pick);border:0;border-radius:12px;padding:0 14px;min-height:44px;font-size:17px}
+.lamp{background:var(--card);border:2px solid transparent;border-radius:18px;padding:14px 4px;text-align:center}.lamp.now{border-color:var(--blue)}
+.lamp i{display:block;width:22px;height:22px;border-radius:11px;background:var(--line);margin:0 auto 6px}.lamp em{display:block;font-style:normal;font-weight:500;color:var(--dim)}
+.lamp.yes i{background:var(--green)}.lamp.yes em{color:var(--green)}.lamp small{font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0f1a27;padding:8px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px)}
+nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:auto}
+nav button{background:none;color:var(--dim);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:0}
+nav span{display:grid;place-items:center;width:62px;height:32px;border-radius:16px}nav [aria-current=page]{color:var(--ink)}nav [aria-current=page] span{background:var(--pick)}
+#toast{position:fixed;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 86px);max-width:520px;margin:auto;background:var(--ink);color:#0a121c;border-radius:14px;padding:14px 18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}#toast.show{opacity:1}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:24px;padding:24px;max-width:min(400px,86vw)}dialog::backdrop{background:#000a}dialog p{margin:10px 0 18px;color:var(--dim)}
+dialog .row{justify-content:flex-end}dialog .btn{width:auto;min-height:44px}
+@media(prefers-reduced-motion:reduce){.on #blades{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="connect" hidden>
+  <div id="cWait" class="group" style="background:none"><h1>Looking for your cabinet</h1><p class="dim">This device and the cabinet must be on the same home WiFi.</p></div>
+  <div id="cAdd" hidden class="group" style="background:none">
+    <h1>Add it to your Home Screen</h1>
+    <ol class="steps">
+      <li>Tap the Share button. On newer iPhones it is inside the "..." menu.</li>
+      <li>Choose "Add to Home Screen", then "Add".</li>
+      <li>Open Dry Cabinet from its new icon and pair it there.</li>
+    </ol>
+    <button class="btn text" id="stay">Continue in the browser</button>
+  </div>
+  <div id="cPair" hidden class="group" style="background:none">
+    <h1>Pair this device</h1>
+    <p class="dim">Only someone who can see the cabinet screen can pair. Its screen shows six digits for two minutes.</p>
+    <button class="btn" id="getCode">Show the code on the cabinet</button>
+    <div id="codeBox" hidden class="group" style="background:none;padding:0">
+      <label for="code">Pairing code</label>
+      <input id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6">
+    </div>
+    <p class="err" id="pairErr" role="alert"></p>
+  </div>
+</section>
+
+<section id="off" hidden style="margin-bottom:14px"><div class="banner" style="color:var(--amber)"><svg class="i"><use href="#wifi"/></svg><div style="color:var(--ink)"><b>Not connected</b><small>Connect this device to your home WiFi. The cabinet keeps working by itself.</small></div></div></section>
+
+<section id="p0" hidden>
+  <div class="banner" id="alert" hidden role="alert"><svg class="i"><use href="#warn"/></svg><div style="color:var(--ink)"><b id="alT"></b><small id="alX"></small></div></div>
+  <div id="gauge">
+    <svg viewBox="0 0 300 274" aria-hidden="true">
+      <g fill="none" stroke-width="16"><path d="M49.6 234.1A131 131 0 1 1 250.4 234.1" pathLength="260" stroke="#24364a" stroke-linecap="round"/><path id="band" d="M49.6 234.1A131 131 0 1 1 250.4 234.1" pathLength="260" stroke="#45c48b" stroke-opacity=".55" stroke-dasharray="0 999"/></g>
+      <g id="needle"><circle cx="281" cy="150" r="15.5" fill="#0a121c"/><circle id="knob" cx="281" cy="150" r="11.5"/></g>
+    </svg>
+    <div id="mid"><span class="dim">Humidity</span><div id="rh">--</div><div id="mode"><span id="dot"></span><span id="modeT"></span></div><span class="dim" id="goal" style="font-size:15px"></span></div>
+  </div>
+  <div class="tiles">
+    <div class="card tile"><svg class="i dim"><use href="#iTemp"/></svg><small>Temperature</small><b id="temp">--</b></div>
+    <div class="card tile"><svg id="fanI" class="i fan" viewBox="0 0 24 24"><g id="blades" fill="currentColor" stroke="none"><path id="bl" d="M12 12C5.4 6.6 7.8-.6 14.4 0 20.4 1.8 16.2 8.4 12 12Z"/><use href="#bl" transform="rotate(120 12 12)"/><use href="#bl" transform="rotate(240 12 12)"/></g><circle cx="12" cy="12" r="1.6" fill="var(--card)" stroke="none"/></svg><small>Fan</small><b id="fan">--</b></div>
+  </div>
+  <button id="light" aria-pressed="false"><svg class="i"><use href="#bulb"/></svg><span class="grow"><b>Light</b><small id="lightT"></small></span><b id="lightS"></b></button>
+  <div class="card row"><div><h2>Cabinet screen</h2><small id="scrT"></small></div><input type="checkbox" role="switch" class="sw" id="scr" aria-label="Cabinet screen"></div>
+</section>
+
+<section id="p1" hidden>
+  <div class="seg" id="range"><button data-d="1" aria-pressed="true">24 hours</button><button data-d="7">7 days</button><button data-d="30">30 days</button></div>
+  <div id="hNone"><h1 style="font-size:22px;margin:30px 0 10px">No history yet</h1><p class="dim">The cabinet saves one point every 12 minutes. The graph appears after two points.</p></div>
+  <div id="hAll" class="group" style="background:none;padding:0" hidden>
+    <div class="card"><div class="head"><h2>Humidity</h2><span id="c1T"></span></div><canvas id="c1" style="height:230px" role="img"></canvas></div>
+    <div class="tiles three"><div class="card tile"><small>Lowest</small><b id="hLo"></b></div><div class="card tile"><small>Average</small><b id="hAv"></b></div><div class="card tile"><small>Highest</small><b id="hHi"></b></div></div>
+    <div class="card tile"><small>Time spent dehumidifying</small><b id="hRun"></b></div>
+    <div class="card"><div class="head"><h2>Temperature</h2><span id="c2T"></span></div><canvas id="c2" style="height:160px" role="img"></canvas></div>
+  </div>
+</section>
+
+<section id="p2" hidden>
+  <h1 style="font-size:24px">Relay test</h1>
+  <div class="tiles" style="gap:10px">
+    <div class="lamp" id="L1"><i></i><b>K1</b><em></em><small>Fan</small></div><div class="lamp"><i></i><b>K2</b><em>-</em><small>Not used</small></div>
+    <div class="lamp" id="L3"><i></i><b>K3</b><em></em><small>Light</small></div><div class="lamp" id="L4"><i></i><b>K4</b><em></em><small>Dry</small></div>
+  </div>
+  <small>Shows the command sent to each relay. Listen for the click to confirm it.</small>
+  <div class="card row"><div><h2>Fan</h2><small>K1 on = fan runs</small></div><input type="checkbox" role="switch" class="sw" id="t1" aria-label="Fan"></div>
+  <div class="card row"><div><h2>Light</h2><small>K3 on = light on</small></div><input type="checkbox" role="switch" class="sw" id="t3" aria-label="Light"></div>
+  <div class="card row"><div><h2>Dehumidifier</h2><small>K4 off = runs, K4 on = stops</small></div><input type="checkbox" role="switch" class="sw" id="t4" aria-label="Dehumidifier"></div>
+  <button class="btn" id="tAll">Test all, one by one</button>
+  <button class="btn line" id="tStop">Back to automatic</button>
+  <p id="tT" class="dim" style="font-size:15px"></p>
+</section>
+
+<section id="p3" hidden>
+  <div class="group"><h2>Humidity</h2>
+    <label for="stop" id="stopT"></label><input type="range" id="stop" min="35" max="60">
+    <label for="start" id="startT"></label><input type="range" id="start" min="35" max="60">
+    <small>40 to 50 % suits cameras and lenses.</small></div>
+  <div class="group"><h2>Light</h2>
+    <div class="row"><div>Turn on when the door opens<small id="autoT"></small></div><input type="checkbox" role="switch" class="sw" id="autoLight" aria-label="Turn on when the door opens"></div>
+    <input type="range" id="lightRh" min="46" max="80" aria-label="Light turns on above">
+    <span>Turn off after</span><div class="chips" id="lightMin"></div>
+    <small id="never">A light turned on by the door still goes off after 5 minutes.</small></div>
+  <div class="group"><h2>Alerts</h2><small>Shown on the Now page while it is open.</small>
+    <label for="alertLow" id="alertLowT"></label><input type="range" id="alertLow" min="20" max="40">
+    <label for="alertHigh" id="alertHighT"></label><input type="range" id="alertHigh" min="48" max="85"></div>
+  <div class="group"><h2>Cabinet screen</h2>
+    <label for="bright" id="brightT"></label><input type="range" id="bright" min="10" max="100">
+    <div class="row"><div>Dim after 10 minutes</div><input type="checkbox" role="switch" class="sw" id="autoDim" aria-label="Dim after 10 minutes"></div>
+    <div class="row"><div>Show clock and date</div><input type="checkbox" role="switch" class="sw" id="clock" aria-label="Show clock and date"></div></div>
+  <div class="group"><h2>Night</h2>
+    <div class="row"><div>Quiet hours<small>Screen off and no automatic light. The Light button still works.</small></div><input type="checkbox" role="switch" class="sw" id="night" aria-label="Quiet hours"></div>
+    <div id="hours" class="group" style="padding:0"><div class="row"><div>From</div><select id="nightFrom" aria-label="From"></select></div><div class="row"><div>To</div><select id="nightTo" aria-label="To"></select></div><small id="same" style="color:var(--amber)">Choose two different hours.</small></div></div>
+  <div class="group"><h2>Cabinet</h2><div><span id="ver"></span><small>New versions are installed from the Android app.</small></div><p class="dim" id="sig"></p>
+    <button class="btn line" id="wifiB">Change WiFi</button><button class="btn text red" id="unpair">Unpair this device</button></div>
+</section>
+</main>
+
+<nav id="nav" hidden><div>
+  <button data-p="0"><span><svg class="i"><use href="#drop"/></svg></span>Now</button>
+  <button data-p="1"><span><svg class="i"><use href="#line"/></svg></span>History</button>
+  <button data-p="2"><span><svg class="i"><use href="#list"/></svg></span>Test</button>
+  <button data-p="3"><span><svg class="i"><use href="#tune"/></svg></span>Settings</button>
+</div></nav>
+<div id="toast" role="status"></div>
+<dialog id="ask"><h2 id="askT"></h2><p id="askX"></p><div class="row"><button class="btn text" id="askN">Cancel</button><button class="btn text" id="askY"></button></div></dialog>
+
+<svg style="display:none">
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 3S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3Z"/></symbol>
+  <symbol id="line" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="m3 7 2 2 4-4M3 16l2 2 4-4M13 7h8M13 16h8"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h10M17 7h4M3 17h4M11 17h10M15 4v6M9 14v6"/></symbol>
+  <symbol id="iTemp" viewBox="0 0 24 24"><path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0ZM12 9v8"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19ZM12 10v4M12 17v.1"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M12 18v.1M4 3l16 18"/></symbol>
+</svg>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id), show = (id, v) => { $(id).hidden = !v; };
+const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const hour = h => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'), clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+let key = null, state = null, cfg = null, recs = null, histAt = 0, cfgAt = 0, touched = 0, page = 0, days = 1, fails = 0, busy = false, step = 0, run = 0;
+try { key = localStorage.getItem('key'); } catch (e) {}
+const keep = k => { key = k; try { k ? localStorage.setItem('key', k) : localStorage.removeItem('key'); } catch (e) {} };
+
+// The cabinet answers one request at a time, so requests wait for each other here.
+let line = Promise.resolve();
+function api(path, form, ms = 6000) {
+  const job = line.then(async () => {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms), h = {};
+    if (key) h['X-Key'] = key;
+    try {
+      const r = await fetch('/api/' + path, { method: form ? 'POST' : 'GET', headers: h, body: form ? new URLSearchParams(form.length === 0 ? { x: 1 } : form) : undefined, cache: 'no-store', signal: stop.signal });
+      if (r.ok) return path.startsWith('history') ? await r.arrayBuffer() : await r.json();
+      const e = new Error('refused');
+      e.code = r.status; e.why = (await r.json().catch(() => ({}))).error;
+      throw e;
+    } finally { clearTimeout(t); }
+  });
+  line = job.catch(() => {});
+  return job;
+}
+let toastT;
+function toast(m) { text('toast', m); $('toast').className = 'show'; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').className = ''; }, 3500); }
+function ask(title, body, yes, act) {
+  text('askT', title); text('askX', body); text('askY', yes);
+  $('askY').onclick = () => { $('ask').close(); act(); };
+  $('ask').showModal();
+}
+$('askN').onclick = () => $('ask').close();
+function failed(e) { if (e.code === 401) lost(); else toast('The cabinet did not answer. Try again.'); }
+
+// ---------- pairing ----------
+// On iPhone the Home Screen app keeps its own storage, so pairing has to happen inside it.
+let browserOk = false;
+const needsAdd = () => navigator.standalone === false && !browserOk;
+function connect(which) {
+  for (const [id, n] of [['cWait', 0], ['cAdd', 1], ['cPair', 2]]) show(id, n === which);
+  layout();
+}
+function lost() { keep(null); state = cfg = recs = null; histAt = 0; run++; step = 0; show('codeBox', false); text('pairErr', ''); connect(needsAdd() ? 1 : 2); }
+$('stay').onclick = () => { browserOk = true; connect(2); };
+$('getCode').onclick = async () => {
+  text('pairErr', '');
+  try { await api('pair/start', []); show('codeBox', true); $('code').value = ''; $('code').focus(); text('getCode', 'Show a new code'); }
+  catch (e) { text('pairErr', e.why === 'wait' ? 'Too many wrong codes. Wait 30 seconds, then ask for a new code.' : 'The cabinet did not answer. Try again.'); }
+};
+$('code').oninput = async () => {
+  const v = $('code').value.replace(/\D/g, '').slice(0, 6);
+  $('code').value = v;
+  if (v.length < 6) return;
+  try {
+    keep((await api('pair/finish', { code: v })).key);
+    $('code').blur(); fails = 0; layout(); poll();
+  } catch (e) { text('pairErr', e.why === 'code' ? 'That code is not right.' : e.code === 410 ? 'The code has expired. Ask for a new one.' : 'The cabinet did not answer. Try again.'); $('code').value = ''; }
+};
+
+// ---------- drawing ----------
+function layout() {
+  const on = !!key, off = fails >= 2;
+  show('connect', !on); show('nav', on); show('off', on && off);
+  for (let i = 0; i < 4; i++) {
+    show('p' + i, on && page === i && !!(i === 1 || (i === 3 ? cfg : state)));
+    $('p' + i).classList.toggle('fade', off && i !== 1);
+    $('p' + i).inert = off && i !== 1;
+  }
+  document.querySelectorAll('nav button').forEach(b => +b.dataset.p === page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+function drawState() {
+  const s = state;
+  if (!s) return;
+  const none = s.rh === null, alert = s.lost ? ['No reading', 'The cabinet cannot read its humidity. Check the connection.', 'red']
+    : s.high ? ['Too humid', `Humidity is ${none ? '--' : s.rh.toFixed(1)} %. Check that the door is closed.`, 'amber']
+    : s.low ? ['Too dry', `Humidity is ${none ? '--' : s.rh.toFixed(1)} %, lower than your limit.`, 'amber'] : null;
+  show('alert', !!alert);
+  if (alert) { text('alT', alert[0]); text('alX', alert[1]); $('alert').style.color = `var(--${alert[2]})`; }
+  const color = none ? 'var(--dim)' : s.high || s.low ? 'var(--amber)' : s.drying ? 'var(--blue)' : 'var(--green)';
+  const at = v => 260 * Math.min(1, Math.max(0, (v - 20) / 60));
+  $('band').setAttribute('stroke-dasharray', `0 ${at(s.stop)} ${at(s.start) - at(s.stop)} 999`);
+  $('needle').style.display = none ? 'none' : '';
+  if (!none) $('needle').style.transform = `rotate(${140 + at(s.rh)}deg)`;
+  $('knob').style.fill = $('dot').style.background = color;
+  $('rh').className = none ? 'none' : '';
+  text('rh', none ? 'No reading' : s.rh.toFixed(1));
+  if (!none) { const u = document.createElement('i'); u.textContent = ' %'; $('rh').append(u); }
+  text('modeT', s.drying ? 'Dehumidifying' : 'Normal');
+  text('goal', `Target ${s.stop.toFixed(0)} to ${s.start.toFixed(0)} %`);
+  text('temp', s.temp === null ? 'No reading' : s.temp.toFixed(1) + ' °C');
+  text('fan', s.fan ? 'Running' : 'Off'); $('fanI').classList.toggle('on', s.fan);
+  $('light').classList.toggle('lit', s.light); $('light').setAttribute('aria-pressed', s.light);
+  text('lightS', s.light ? 'On' : 'Off');
+  text('lightT', !s.light ? 'Tap to turn on' : s.lightLeft > 0 ? 'Turns off in ' + clock(s.lightLeft) : 'Tap to turn off');
+  if (cfg) {
+    $('scr').checked = !cfg.dark && !s.isNight; $('scr').disabled = s.isNight;
+    text('scrT', s.isNight ? `Night hours. Back on at ${hour(cfg.nightTo)}.` : cfg.dark ? 'Off. Humidity control keeps running.' : 'On');
+  }
+  for (const k of [1, 3, 4]) {
+    const on = s['k' + k];
+    $('L' + k).className = 'lamp' + (on ? ' yes' : '') + (step === k ? ' now' : '');
+    $('L' + k).querySelector('em').textContent = on ? 'ON' : 'OFF';
+    $('t' + k).checked = k === 4 ? !on : on;           // K4 pulls in to stop the drying
+  }
+  $('tAll').disabled = !!step; text('tAll', step ? 'Testing K' + step : 'Test all, one by one');
+  $('tStop').disabled = !s.testLeft;
+  text('tT', s.testLeft ? `Test mode. Returns to automatic in ${clock(s.testLeft)}.` : 'Automatic. Humidity controls the relays.');
+  $('tT').style.color = s.testLeft ? 'var(--amber)' : '';
+  text('ver', 'Version ' + s.fwName);
+  text('sig', `${s.rssi > -60 ? 'Strong' : s.rssi > -72 ? 'Good' : 'Weak'} WiFi signal (${s.rssi} dBm)`);
+}
+function drawCfg() {
+  const c = cfg;
+  if (!c) return;
+  const set = (id, v, lo, hi) => { if (lo !== undefined) { $(id).min = lo; $(id).max = hi; } $(id).value = v; };
+  set('stop', c.stop); set('start', c.start);
+  text('stopT', `Stop at ${Math.round(c.stop)} %`); text('startT', `Start again at ${Math.round(c.start)} %`);
+  $('autoLight').checked = c.autoLight; show('lightRh', c.autoLight); set('lightRh', c.lightRh, c.start + 1, 80);
+  text('autoT', `On above ${Math.round(c.lightRh)} %. Off at ${Math.round(c.lightRh) - 1} % or after ${c.lightMin || 5} minutes.`);
+  document.querySelectorAll('#lightMin button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === c.lightMin));
+  show('never', c.lightMin === 0);
+  set('alertLow', c.alertLow, 20, c.stop - 2); set('alertHigh', c.alertHigh, c.start + 3, 85);
+  text('alertLowT', `Too dry below ${Math.round(c.alertLow)} %`); text('alertHighT', `Too humid above ${Math.round(c.alertHigh)} %`);
+  set('bright', c.bright); text('brightT', `Brightness ${c.bright} %`);
+  $('autoDim').checked = c.autoDim; $('clock').checked = !!(c.pages & 2);
+  $('night').checked = c.night; show('hours', c.night); set('nightFrom', c.nightFrom); set('nightTo', c.nightTo);
+  show('same', c.nightFrom === c.nightTo);
+}
+
+// ---------- graphs ----------
+const dayText = (t, full) => new Date(t * 1000).toLocaleString('en-GB', full ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : days === 1 ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
+const mark = { c1: null, c2: null }, plots = {};
+function chart(id, list, get, unit, color, band) {
+  const el = $(id), w = el.clientWidth, h = el.clientHeight, dpr = devicePixelRatio || 1;
+  if (!w) return;
+  el.width = w * dpr; el.height = h * dpr;
+  const g = el.getContext('2d'); g.scale(dpr, dpr);
+  // Long ranges are averaged so the line stays readable.
+  const span = days * 86400, now = Date.now() / 1000, from = now - span, size = span / (days === 1 ? 120 : 240), sums = new Map();
+  for (const r of list) { const k = Math.floor(r.t / size), a = sums.get(k) || [0, 0, 0]; a[0] += r.t; a[1] += get(r); a[2]++; sums.set(k, a); }
+  const pts = [...sums.values()].map(a => [a[0] / a[2], a[1] / a[2]]).sort((a, b) => a[0] - b[0]);
+  const left = 34, bottom = h - 22, top = 8, vs = pts.map(p => p[1]).concat(band || []);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const tick = hi - lo > 30 ? 10 : hi - lo > 8 ? 5 : 2;
+  lo = Math.floor(lo / tick) * tick; hi = Math.max(Math.ceil(hi / tick) * tick, lo + tick * 2);
+  const x = t => left + (t - from) / span * (w - left - 7), y = v => bottom - (v - lo) / (hi - lo) * (bottom - top);
+  if (band) { g.fillStyle = 'rgba(69,196,139,.16)'; g.fillRect(left, y(band[1]), w - left, y(band[0]) - y(band[1])); }
+  g.font = '12px system-ui,-apple-system,sans-serif'; g.textBaseline = 'middle'; g.lineWidth = 1;
+  for (let v = lo; v <= hi + .01; v += tick) {
+    g.strokeStyle = '#24364a'; g.beginPath(); g.moveTo(left, y(v)); g.lineTo(w, y(v)); g.stroke();
+    g.fillStyle = '#9db1c6'; g.textAlign = 'right'; g.fillText(v.toFixed(0), left - 8, y(v));
+  }
+  g.textAlign = 'left';
+  for (let i = 0; i < 4; i++) g.fillText(dayText(from + span * i / 4), x(from + span * i / 4), h - 7);
+  g.strokeStyle = color; g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  pts.forEach((p, i) => i && p[0] - pts[i - 1][0] <= Math.max(size, 720) * 2.5 ? g.lineTo(x(p[0]), y(p[1])) : g.moveTo(x(p[0]), y(p[1])));
+  g.stroke();
+  const t = mark[id], m = t === null ? pts[pts.length - 1] : pts.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a);
+  if (t !== null) { g.strokeStyle = '#9db1c6'; g.lineWidth = 1; g.beginPath(); g.moveTo(x(m[0]), top); g.lineTo(x(m[0]), bottom); g.stroke(); }
+  for (const [r, f] of [[6, '#13202f'], [4, color]]) { g.fillStyle = f; g.beginPath(); g.arc(x(m[0]), y(m[1]), r, 0, 7); g.fill(); }
+  text(id + 'T', t !== null ? `${m[1].toFixed(1)} ${unit}  ${dayText(m[0], true)}` : band ? 'Shaded: target range' : '');
+  el.setAttribute('aria-label', `${pts.length} points, latest ${pts[pts.length - 1][1].toFixed(1)} ${unit}`);
+  plots[id] = px => from + (px - left) / (w - left - 7) * span;
+}
+function drawHist() {
+  if (page !== 1) return;
+  const now = Date.now() / 1000, list = (recs || []).filter(r => r.t > now - days * 86400 && r.t <= now + 600), ok = list.length > 1;
+  show('hNone', !!recs && !ok); show('hAll', ok);
+  if (!ok) return;
+  const v = list.map(r => r.rh), sum = a => a.reduce((x, y) => x + y, 0), runs = sum(list.map(r => r.run)), min = Math.floor(runs * 12 / 100);
+  text('hLo', Math.min(...v).toFixed(1) + ' %'); text('hAv', (sum(v) / v.length).toFixed(1) + ' %'); text('hHi', Math.max(...v).toFixed(1) + ' %');
+  text('hRun', `${Math.floor(min / 60)} h ${min % 60} min  (${Math.floor(runs / list.length)} %)`);
+  chart('c1', list, r => r.rh, '%', '#4da3ff', state ? [state.stop, state.start] : null);
+  chart('c2', list, r => r.temp, '°C', '#f08a4b', null);
+}
+for (const id of ['c1', 'c2']) {
+  const move = e => { if (plots[id] && (e.buttons || e.type === 'pointerdown')) { mark[id] = plots[id](e.offsetX); drawHist(); } };
+  $(id).addEventListener('pointerdown', move); $(id).addEventListener('pointermove', move);
+}
+$('range').onclick = e => {
+  if (!e.target.dataset.d) return;
+  days = +e.target.dataset.d; mark.c1 = mark.c2 = null;
+  document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
+  drawHist();
+};
+addEventListener('resize', drawHist);
+async function loadHist() {
+  const b = new DataView(await api('history?from=' + Math.floor(Date.now() / 1000 - 30 * 86400), null, 15000)), a = [];
+  for (let i = 0; i + 12 <= b.byteLength; i += 12) a.push({ t: b.getUint32(i, true), rh: b.getInt16(i + 4, true) / 10, temp: b.getInt16(i + 6, true) / 10, run: b.getUint8(i + 8) });
+  recs = a.sort((p, q) => p.t - q.t); histAt = Date.now(); drawHist();
+}
+
+// ---------- polling while the page is on screen ----------
+let polling = false;
+async function poll() {
+  if (polling) return;
+  polling = true;
+  while (key && !document.hidden) {
+    try {
+      const s = await api('state');
+      if (!key) break;
+      state = s; fails = 0;
+      // Another phone may have changed a setting, so read them again when nobody is editing here.
+      if (!cfg || (Date.now() - cfgAt > 10000 && Date.now() - touched > 5000)) { const c = await api('settings'); if (!cfg || Date.now() - touched > 5000) { cfg = c; cfgAt = Date.now(); drawCfg(); } }
+      drawState(); layout();
+      if (Date.now() - histAt > 300000) await loadHist();
+    } catch (e) {
+      if (e.code === 401) { lost(); break; }
+      fails++; layout();
+    }
+    await wait(2000);
+  }
+  polling = false;
+  if (key && !document.hidden) poll();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (key || !$('cWait').hidden)) key ? poll() : begin(); });
+
+// ---------- controls ----------
+$('light').onclick = async () => {
+  if (busy || !state) return;
+  busy = true;
+  try { state = await api('light', { on: state.light ? 0 : 1 }); drawState(); } catch (e) { failed(e); }
+  busy = false;
+};
+let patch = {}, saveT;
+function save(p, now) {                                  // only the changed values are sent
+  touched = Date.now(); Object.assign(cfg, p); Object.assign(patch, p); drawCfg();
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    const f = patch; patch = {};
+    if ('night' in f || 'nightFrom' in f || 'nightTo' in f) { f.night = cfg.night; f.nightFrom = cfg.nightFrom; f.nightTo = cfg.nightTo; }
+    for (const k in f) if (typeof f[k] === 'boolean') f[k] = f[k] ? 1 : 0;
+    try { const c = await api('settings', f); if (!Object.keys(patch).length) { cfg = c; cfgAt = Date.now(); } }
+    catch (e) { if (e.code === 401) return lost(); toast('Not saved. The cabinet did not answer.'); cfgAt = touched = 0; }
+    drawCfg(); drawState();
+  }, now ? 0 : 400);
+}
+$('scr').onchange = e => save({ dark: !e.target.checked }, true);
+$('stop').oninput = e => { const v = Math.min(57, +e.target.value); save({ stop: v, start: Math.max(cfg.start, v + 3) }); };
+$('start').oninput = e => { const v = Math.max(38, +e.target.value); save({ start: v, stop: Math.min(cfg.stop, v - 3) }); };
+for (const id of ['lightRh', 'alertLow', 'alertHigh', 'bright']) $(id).oninput = e => save({ [id]: +e.target.value });
+for (const id of ['autoLight', 'autoDim', 'night']) $(id).onchange = e => save({ [id]: e.target.checked });
+$('clock').onchange = e => save({ pages: e.target.checked ? 2 : 0 });
+for (const id of ['nightFrom', 'nightTo']) {
+  for (let h = 0; h < 24; h++) $(id).add(new Option(hour(h), h));
+  $(id).onchange = e => save({ [id]: +e.target.value });
+}
+for (const v of [5, 10, 20, 30, 60, 0]) {
+  const b = document.createElement('button');
+  b.dataset.v = v; b.textContent = v ? v + ' min' : 'Never'; b.onclick = () => save({ lightMin: v });
+  $('lightMin').append(b);
+}
+$('wifiB').onclick = () => ask("Change the cabinet's WiFi?", 'It forgets the current network and shows DryCabinet-Setup again. Your settings and history stay.', 'Change WiFi', async () => {
+  try { await api('wifi/forget', []); toast('Follow the steps on the cabinet screen.'); } catch (e) { failed(e); }
+});
+$('unpair').onclick = () => ask('Unpair this device?', 'You will need a new code from the cabinet screen to use it again.', 'Unpair', lost);
+
+// ---------- relay test ----------
+async function send(k, on) {
+  try { state = await api('test', { k, on: on ? 1 : 0 }); drawState(); return true; } catch (e) { drawState(); failed(e); return false; }
+}
+const single = (k, on) => { run++; step = 0; send(k, on); };
+$('t1').onchange = e => single(1, e.target.checked); $('t3').onchange = e => single(3, e.target.checked); $('t4').onchange = e => single(4, !e.target.checked);
+$('tStop').onclick = () => single(0, false);
+$('tAll').onclick = async () => {
+  const me = ++run, ok = async (k, on, ms) => me === run && await send(k, on) && (await wait(ms), me === run);
+  let go = true;
+  for (const k of [1, 3, 4]) go = go && await ok(k, false, k === 4 ? 1500 : 0);
+  for (const k of [1, 3, 4]) if (go) { step = k; go = await ok(k, true, 4000) && await ok(k, false, 1500); }
+  if (me === run) { step = 0; send(0, false); }
+};
+
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => { page = +b.dataset.p; layout(); drawHist(); scrollTo(0, 0); }; });
+async function begin() {
+  if (key) { layout(); poll(); return; }
+  connect(0);
+  while (!key && !document.hidden) {
+    try { await api('hello'); connect(needsAdd() ? 1 : 2); return; } catch (e) { await wait(2000); }
+  }
+}
+begin();
+</script>
+</body>
+</html>

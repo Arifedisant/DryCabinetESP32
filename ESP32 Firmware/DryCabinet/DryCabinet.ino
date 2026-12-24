@@ -33,6 +33,7 @@ Preferences prefs;
 DryControl dry;
 FanControl fan;
 LightControl light;
+uint8_t litSaved = 0;                      // light as stored: 0 off, 1 by the button, 2 by the door
 Hold holdLow, holdHigh, holdLost;
 uint32_t tDemo = 0, frames = 0, tFps = 0;
 bool demoOn = false;
@@ -158,6 +159,8 @@ void setup() {
   sh.cfg = c;
   if (prefs.isKey("dark")) prefs.remove("dark");   // left by older versions
   sh.night.on = prefs.getBool("nOn", true); sh.night.from = prefs.getUChar("nFrom", 1); sh.night.to = prefs.getUChar("nTo", 5);
+  litSaved = prefs.getUChar("lit", 0);      // back to how it was before the power cut or update
+  if (litSaved) { light.press(true, millis()); light.byAuto = litSaved == 2; }
   recQueue = xQueueCreate(16, sizeof(Rec));
   reader.begin(PIN_SDA, PIN_SCL);
   screen.begin();
@@ -211,6 +214,8 @@ void loop() {
     if (ok && rh > cfg.lightRh) light.armed = false;
   }
   light.update(rh, ok, now, lc);
+  uint8_t lit = !light.on ? 0 : light.byAuto ? 2 : 1;
+  if (lit != litSaved) { litSaved = lit; prefs.putUChar("lit", lit); }
   relays(test);
 
   Status st;

@@ -1,7 +1,7 @@
 # Shop Manual: Dry Cabinet ESP32
 
 Service manual for the **Andbon AD-80S** dry cabinet with an ESP32 added to its control.
-Applies to firmware 1.0.12 and Android app 1.3.0.
+Applies to firmware 1.0.14 and Android app 1.3.2.
 
 Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it works](#3-how-it-works) · [Safety](#4-safety) · [Installation](#5-installation) · [Firmware](#6-installing-the-firmware) · [WiFi and phone](#7-connecting-wifi-and-a-phone) · [Operation](#8-operation) · [Testing](#9-testing) · [Troubleshooting](#10-troubleshooting) · [Reference readings](#11-reference-readings) · [Maintenance](#12-maintenance)
 
@@ -116,6 +116,8 @@ The first upload uses USB. After that, the app does it.
 4. Select the **DOIT ESP32 DEVKIT V1** board and upload. If it does not connect, hold `BOOT` as the upload starts.
 5. Install the app from the `APK` folder, or build it from `Android App`.
 
+The iPhone page is `ESP32 Firmware/DryCabinet/web/index.html`. After changing it, run `web/build.sh`, which packs it into `Page.h`.
+
 For later updates: raise `FW_CODE` and `FW_NAME`, build, copy the resulting `.bin` to `Android App/app/src/main/assets/firmware.bin`, then build and install the app. The update button appears under **Settings > Firmware**. A new version that does not run for 30 seconds is rolled back to the previous one.
 
 ## 7. Connecting WiFi and a phone
@@ -125,7 +127,18 @@ For later updates: raise `FW_CODE` and `FW_NAME`, build, copy the resulting `.bi
 3. Choose the home WiFi (2.4 GHz) and enter its password.
 4. Enter the 6 digits shown on the cabinet screen. The code is valid for 2 minutes.
 
-One cabinet accepts up to 5 phones. A sixth replaces the oldest one.
+**iPhone, iPad or any browser** (firmware 1.0.13 or newer, cabinet already on the home WiFi):
+
+1. Connect the iPhone to the same home WiFi and open `http://drycabinet.local` in Safari.
+2. Tap Share, then **Add to Home Screen**. On newer iPhones, Share is inside the "..." menu.
+3. Open **Dry Cabinet** from its new icon and tap **Show the code on the cabinet**.
+4. Enter the 6 digits shown on the cabinet screen.
+
+Pair inside the Home Screen app, not in Safari: the two keep separate storage. The page works on the home WiFi only and cannot send notifications while it is closed. New firmware is installed from the Android app.
+
+On a computer, open the same address in Chrome or Edge and pair it the same way.
+
+One cabinet accepts up to 5 phones or computers. A sixth replaces the oldest one.
 New router or WiFi password: hold `BOOT` for 5 seconds. The WiFi and all phones are forgotten, then start again from step 1.
 
 ## 8. Operation
@@ -138,6 +151,7 @@ New router or WiFi password: hold `BOOT` for 5 seconds. The WiFi and all phones 
 | Settings | Humidity limits, light, alerts, brightness, quiet hours, firmware |
 
 - Press `BOOT` briefly: screen off or on. During quiet hours: screen on for 1 minute.
+- After a power cut or an update, all settings return and the light goes back to on or off as it was. Its timer starts again from the full time.
 - After a power cut, the screen always starts switched on, except during quiet hours.
 - The phone checks for alerts about every 15 minutes, only on the home WiFi.
 

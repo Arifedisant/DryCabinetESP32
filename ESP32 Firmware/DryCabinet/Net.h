@@ -8,6 +8,7 @@
 #include <LittleFS.h>
 #include <Update.h>
 #include "Shared.h"
+#include "Page.h"
 
 extern Preferences prefs;
 void saveSettings(const Settings &s);
@@ -20,7 +21,18 @@ constexpr char AP_NAME[] = "DryCabinet-Setup";
 constexpr int MAX_KEYS = 5;
 const IPAddress AP_IP(192, 168, 4, 1);
 
-WebServer web(80);
+// Browsers open spare connections without asking anything. Those must not hold up the real requests.
+struct Server : WebServer {
+  using WebServer::WebServer;
+  void serve() {
+    handleClient();
+    if (_currentStatus == HC_WAIT_READ && millis() - _statusChange > 250 && !_currentClient.available() && _server.hasClient()) {
+      _currentClient = WiFiClient();
+      _currentStatus = HC_NONE;
+    }
+  }
+};
+Server web(80);
 DNSServer dns;
 String ssid, pass, keys[MAX_KEYS], scanHtml, scanJson = "[";
 int nextKey = 0, tries = 0;
@@ -314,8 +326,21 @@ String quoted(const String &s) {
   }
   return o + "\"";
 }
+// The phone page for iPhone and any other browser. It uses the same API and pairing as the Android app.
+void appPage() {
+  web.sendHeader("Content-Encoding", "gzip");
+  web.sendHeader("Cache-Control", "no-cache");
+  web.sendHeader("X-Content-Type-Options", "nosniff");
+  web.sendHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                 "img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  web.send_P(200, "text/html; charset=utf-8", (const char *)PAGE_GZ, sizeof PAGE_GZ);
+}
+void appIcon() {
+  web.sendHeader("Cache-Control", "max-age=604800");
+  web.send_P(200, "image/png", (const char *)ICON_PNG, sizeof ICON_PNG);
+}
 void portal() {
-  if (!fromSetup()) { web.send(404, "text/plain", "Not found"); return; }
+  if (!fromSetup()) { appPage(); return; }
   portalPage("<p>Choose your home WiFi (2.4 GHz).</p><form method=post action=/wifi><label>WiFi</label><select name=ssid>" + scanHtml +
              "</select><label>Hidden network name (optional)</label><input name=other maxlength=32 autocapitalize=off>"
              "<label>Password</label><input name=pass type=password maxlength=63><button>Connect</button></form><p><a href=/scan>Scan again</a></p>");
@@ -327,7 +352,7 @@ void portalWifi() {
   ssid = s; pass = web.arg("pass");
   prefs.putString("ssid", ssid); prefs.putString("pass", pass);
   tryNow = true; tryState = 1;
-  portalPage("<p>Connecting to <b>" + esc(s) + "</b>.</p><p>When it works, DryCabinet-Setup disappears. Go back to your home WiFi and open the Dry Cabinet app.</p>"
+  portalPage("<p>Connecting to <b>" + esc(s) + "</b>.</p><p>When it works, DryCabinet-Setup disappears. Go back to your home WiFi and open the Dry Cabinet app, or http://drycabinet.local on an iPhone.</p>"
              "<p>Still see DryCabinet-Setup after a minute? The password may be wrong: <a href=/>try again</a>.</p>");
 }
 // Same setup, used by the phone app.
@@ -445,6 +470,7 @@ void task(void *) {
   });
 #endif
   web.on("/", HTTP_GET, portal);
+  web.on("/apple-touch-icon.png", HTTP_GET, appIcon);
   web.on("/wifi", HTTP_POST, portalWifi);
   web.on("/scan", HTTP_GET, [] {
     if (fromSetup()) { WiFi.scanNetworks(true); scanning = true; }
@@ -459,7 +485,7 @@ void task(void *) {
   web.begin();
 
   for (;;) {
-    web.handleClient();
+    web.serve();
     if (sh.ap) dns.processNextRequest();
     connection();
     history();

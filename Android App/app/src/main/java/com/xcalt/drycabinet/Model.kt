@@ -36,6 +36,8 @@ class Model(app: Application) : AndroidViewModel(app) {
     var lightBusy by mutableStateOf(false); private set
     var bundled by mutableStateOf<Firmware?>(null); private set
     private var historyAt = 0L
+    private var configAt = 0L
+    private var editAt = 0L
     private var searchJob: Job? = null
     private var saveJob: Job? = null
 
@@ -129,7 +131,12 @@ class Model(app: Application) : AndroidViewModel(app) {
                 try {
                     state = cab.state()
                     offline = false; fails = 0
-                    if (config == null) config = cab.config()
+                    // Another phone may have changed a setting, so read them again when nobody is editing here.
+                    val t = System.currentTimeMillis()
+                    if (config == null || (t - configAt > 10_000 && t - editAt > 5_000)) {
+                        val c = cab.config()
+                        if (config == null || System.currentTimeMillis() - editAt > 5_000) { config = c; configAt = t }
+                    }
                     if (System.currentTimeMillis() - historyAt > 5 * 60_000) loadHistory()
                 } catch (e: CancellationException) { throw e
                 } catch (e: NotPaired) { startPairing()
@@ -179,9 +186,9 @@ class Model(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun edit(c: Config) { config = c }
+    fun edit(c: Config) { config = c; editAt = System.currentTimeMillis() }
     fun save(c: Config) {
-        config = c
+        edit(c)
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             delay(250)
