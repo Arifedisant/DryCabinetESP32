@@ -104,7 +104,7 @@ Leave the yellow jumper between `VCC` and `JD-VCC` **in place** and feed `VCC` w
 5 V to `COM`, `NO` to the red fan wire, black fan wire to GND.
 
 ### 5.7 Light (K3)
-K3 goes **in parallel** with the original light switch. Measure first: both K3 wires must come from the same switch line.
+K3 switches the light by itself, the original switch is not used. Light plus goes to K3 `COM`, and K3 `NO` goes to the plus wire of the LED. The LED minus stays connected to the light GND.
 **Connecting the light's plus and minus to K3 causes a short circuit when the relay turns on.**
 
 ## 6. Installing the firmware

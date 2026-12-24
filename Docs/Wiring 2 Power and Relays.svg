@@ -23,11 +23,10 @@
 <rect class="b" x="1140" y="620" width="180" height="70" rx="10"/><text class="t m" x="1230" y="662">Peltier</text>
 <rect class="b" x="1140" y="725" width="180" height="75" rx="10"/><text class="p m" x="1230" y="757">5 V step-down</text><text class="p m" x="1230" y="780">from 12 V 2 A adapter</text>
 <path class="w r" d="M1060 645H1140"/><path class="w k" d="M1060 670H1140"/><path class="w r" d="M1060 748H1140"/><path class="w k" d="M1060 775H1140"/>
-<rect class="d" x="50" y="860" width="1300" height="190" rx="14"/><text class="t" x="70" y="892">Light: K3 in parallel with the original light switch</text>
+<rect class="d" x="50" y="860" width="1300" height="190" rx="14"/><text class="t" x="70" y="892">Light: switched by K3 only, the original switch is not used</text>
 <rect class="b" x="80" y="915" width="180" height="70" rx="10"/><text class="t m" x="170" y="957">Light +</text>
-<path class="w r" d="M260 950H430V925H520M600 925H730V950H900M430 950V1005H520M620 1005H730V950"/>
-<path class="w k" d="M520 925L596 905"/><circle cx="520" cy="925" r="5"/><circle cx="604" cy="925" r="5"/><text class="p" x="625" y="912">original switch</text>
-<path class="w k" d="M530 1005L606 983"/><circle cx="530" cy="1005" r="5"/><circle cx="614" cy="1005" r="5"/><text class="p" x="440" y="1032">K3 COM</text><text class="p" x="625" y="1032">K3 NO</text>
+<rect class="b" x="480" y="910" width="230" height="122" rx="10"/><text class="t" x="500" y="1015">K3</text><text class="p" x="492" y="938">COM</text><text class="p e" x="698" y="938">NO</text><text class="n e" x="698" y="1010">NC not used</text>
+<path class="w r" d="M260 950H540M660 950H900"/><path class="w k" d="M540 950L640 922"/><circle cx="540" cy="950" r="5"/><circle cx="660" cy="950" r="5"/>
 <rect class="b" x="900" y="915" width="180" height="70" rx="10"/><text class="t m" x="990" y="957">Cabinet LED</text><path class="w k" d="M1080 950H1180"/><text class="p" x="1194" y="956">Light GND</text>
-<text class="n" x="50" y="1082">Both K3 wires must come from the same switch line. Light plus and minus on K3 will short when the relay turns on.</text>
+<text class="n" x="50" y="1082">K3 only interrupts the light's plus wire. Never put light plus and minus on K3: that shorts when the relay turns on.</text>
 <text class="n" x="50" y="1108">12 V must never enter the cabinet: only the 5 V step-down output goes to J2. With the ESP32 off, K4 rests on NC and the cabinet dries nonstop.</text></svg>
