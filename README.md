@@ -30,7 +30,7 @@ Start with the [Shop Manual](Docs/Shop%20Manual.md).
 
 ## Status
 
-This is a trial build. The cabinet is **not yet proven** to hold 42 to 45%, so keep an eye on it. You are responsible for any risk to your camera gear and wiring.
+Built and running on a real Andbon AD-80S. The sensor, screen, relays, app and WiFi updates have been tested on it.
 
 ## Building
 

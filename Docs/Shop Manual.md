@@ -7,8 +7,8 @@ Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it 
 
 ## 1. Status
 
-This is still a trial build. The sensor, screen, app and WiFi updates work.
-**Not proven yet:** the cabinet reaching and holding 42 to 45%. Do not leave a camera inside until the reading has been stable for several days.
+Built and running on a real cabinet. The sensor, screen, relays, app and WiFi updates have been tested on it.
+After installation, wait until the reading settles between 42 and 45% before storing camera gear.
 
 ## 2. Specifications
 
