@@ -2,7 +2,7 @@
 
 Repairs an **Andbon AD-80S** camera dry cabinet that never stops drying, using an ESP32, an OLED screen, an Android app and a web app for iPhone.
 
-The original control board is faulty: set to 42%, the cabinet dropped to 36%. This controller interrupts the drying command at 42% and reconnects it at 45%.
+The original control board is faulty: set to 42%, the cabinet dropped to 36%. The ESP32 replaces that board: it stops drying at 42% and starts again at 45%.
 
 ## Features
 
@@ -12,7 +12,7 @@ The original control board is faulty: set to 42%, the cabinet dropped to 36%. Th
 - The light turns on when the door is opened, the screen turns off during quiet hours
 - Firmware updates over WiFi, with automatic rollback if a new version fails
 - Works on the home WiFi only, with no outside server
-- If the ESP32 loses power, the cabinet behaves as it did originally
+- If the ESP32 loses power, the cabinet dries nonstop until the ESP32 is back or the cabinet is unplugged
 
 ## Contents
 

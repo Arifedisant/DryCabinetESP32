@@ -1,6 +1,6 @@
 # Shop Manual: Dry Cabinet ESP32
 
-Service manual for the **Andbon AD-80S** dry cabinet with an ESP32 added to its control.
+Service manual for the **Andbon AD-80S** dry cabinet with its control board replaced by an ESP32.
 Applies to firmware 1.0.14 and Android app 1.3.2.
 
 Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it works](#3-how-it-works) · [Safety](#4-safety) · [Installation](#5-installation) · [Firmware](#6-installing-the-firmware) · [WiFi and phone](#7-connecting-wifi-and-a-phone) · [Operation](#8-operation) · [Testing](#9-testing) · [Troubleshooting](#10-troubleshooting) · [Reference readings](#11-reference-readings) · [Maintenance](#12-maintenance)
@@ -31,16 +31,16 @@ After installation, wait until the reading settles between 42 and 45% before sto
 
 The original fault is on the cabinet's control board. Its command line to the Peltier (**KANG**, the red wire) is stuck at 5 V, so the cabinet keeps drying after it reaches the target. The power board and the Peltier are still good.
 
-The ESP32 does not replace that board. Relay **K4** only interrupts the command wire:
+The ESP32 replaces that board, which is removed. The power board runs the Peltier whenever KANG gets 5 V. Relay **K4** connects KANG to the +5 V of the same plug (J5) through its normally closed contact:
 
 | Condition | K4 | Cabinet |
 |---|---|---|
 | Humidity rises to 45% | off, COM connected to NC | drying |
 | Humidity falls to 42% | on, COM disconnected from NC | stopped |
-| No sensor reading for more than 10 seconds | off | dries as it did originally |
-| ESP32 has no power | off | dries as it did originally |
+| No sensor reading for more than 10 seconds | off | dries nonstop |
+| ESP32 has no power | off | dries nonstop |
 
-Set the cabinet's own target to **35%**. If it is higher, the original board may stop first.
+**With the original board gone, nothing else stops the drying.** If the ESP32 loses power or the sensor fails, unplug the cabinet supply until it is fixed, or the air inside may become too dry.
 
 The automatic light is ready only after humidity has fallen to 46% once, so it does not turn on by itself during the first run.
 
@@ -94,10 +94,11 @@ Leave the yellow jumper between `VCC` and `JD-VCC` **in place** and feed `VCC` w
 
 ### 5.5 Drying wire (K4)
 1. Unplug the cabinet supply.
-2. Find the 3-wire plug (J5) between the control board and the power board: red, white, black.
-3. Cut **only the red wire**. White is +5 V and black is GND.
-4. Connect the two red ends to K4 `COM` and `NC`.
-5. With the power off, a multimeter must **beep** (continuity) between those two wires. If it does not, one of them is on NO.
+2. Find the 3-wire plug (J5) between the control board and the power board: red is KANG (command), white is +5 V, black is GND.
+3. Remove the original control board. Keep the plug and its wires on the power board side.
+4. Connect **white (+5 V)** to K4 `COM` and **red (KANG)** to K4 `NC`.
+5. Leave **black (GND)** unconnected and insulate its end. It must not touch white or red.
+6. With the power off, a multimeter must **beep** (continuity) between white and red. If it does not, one of them is on NO.
 
 ### 5.6 Fan (K1)
 5 V to `COM`, `NO` to the red fan wire, black fan wire to GND.
@@ -177,9 +178,9 @@ To check the logic without any load, open a serial monitor at 115200 and send `t
 | OLED dark, ESP32 powered | VDD is not on 3V3, or wires are swapped | Compare all 7 wires with 5.2. On this build the 3V3 wire was once plugged into D23 |
 | OLED dark only from 1 AM to 5 AM | Quiet hours | Normal. Change it under Settings > Night |
 | Relay indicator lights, but no click | Relay VCC gets only 3.3 V | Move VCC to 5 V and leave the jumper on |
-| Cabinet keeps drying below 42% | The wire that was cut is not KANG, or K4 does not click | Repeat 5.5, then test K4 on the Test page |
-| Cabinet never dries | K4 is wired to NO, or the cabinet's own target is too high | Move K4 to NC, set the cabinet target to 35% |
-| Fins do not get cold | No 5 V on KANG, or a faulty Peltier | Measure as in section 11 |
+| Cabinet keeps drying below 42% | White and red are joined outside K4, or K4 does not click | Repeat 5.5, then test K4 on the Test page |
+| Cabinet never dries | Red is on NO, or white is not on COM | Move red to NC and check white, as in 5.5 |
+| Fins do not get cold | No 5 V on KANG (red) while drying, or a faulty Peltier | Measure as in section 11 |
 | "No reading" | Sensor wire loose or swapped | Check 5.3. VIN must be on 3V3 |
 | Light does not turn on by itself | Humidity has never fallen to 46% | Normal during the first run |
 | Humidity does not fall | Door not sealed, or the fins are not cold | Check the door gasket, then the fins |
@@ -195,7 +196,7 @@ Measured on one unit. Use them for comparison, not as factory specifications.
 | Original cabinet adapter | 5.26 V |
 | Peltier wires (J4), Peltier connected | 4.11 V |
 | Peltier wires (J4), Peltier disconnected | 9.11 V (cause unknown) |
-| KANG with the fault, target already reached | stays at 5 V |
+| KANG on the original control board with the fault, target already reached | stays at 5 V |
 | KANG disconnected | Peltier off |
 
 ## 12. Maintenance

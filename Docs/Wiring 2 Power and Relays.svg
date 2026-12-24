@@ -13,13 +13,13 @@
 <rect class="b" x="730" y="340" width="230" height="130" rx="10"/><text class="t" x="750" y="455">K1</text><text class="p m" x="770" y="368">COM</text><text class="p e" x="948" y="396">NO</text><text class="n e" x="948" y="440">NC not used</text><path class="w k" d="M800 400L880 372"/><circle cx="800" cy="400" r="5"/><circle cx="890" cy="391" r="5"/>
 <path class="w r" d="M770 230V340"/><path class="w r" d="M770 378V400H800M890 391H905M960 391H1080"/>
 <rect class="b" x="1080" y="340" width="220" height="130" rx="10"/><text class="p" x="1094" y="397">+</text><text class="t m" x="1190" y="412">5 V fan</text><text class="p m" x="1190" y="368">−</text><path class="w k" d="M1190 270V340"/>
-<rect class="d" x="50" y="530" width="1300" height="300" rx="14"/><text class="t" x="70" y="562">Drying: cut only the RED wire of the 3-wire plug (J5)</text>
-<rect class="b" x="80" y="590" width="250" height="210" rx="10"/><text class="t m" x="205" y="622">Cabinet control board</text>
-<text class="p e" x="318" y="666">KANG (command)</text><text class="p e" x="318" y="726">+5 V</text><text class="p e" x="318" y="766">GND</text>
+<rect class="d" x="50" y="530" width="1300" height="300" rx="14"/><text class="t" x="70" y="562">Drying: K4 feeds +5 V to the command wire (KANG) of the power board</text>
+<text class="p" x="80" y="632">The original control</text><text class="p" x="80" y="654">board is removed.</text><text class="n" x="80" y="690">K4 now takes its place:</text><text class="n" x="80" y="711">+5 V on KANG = drying</text><text class="n" x="80" y="732">KANG open = stopped</text>
 <rect class="b" x="480" y="595" width="230" height="105" rx="10"/><text class="t" x="575" y="622">K4</text><text class="p" x="492" y="650">COM</text><text class="p e" x="698" y="650">NC</text><text class="n m" x="595" y="692">NO not used</text><path class="w k" d="M540 664H660"/><circle cx="540" cy="664" r="5"/><circle cx="660" cy="664" r="5"/>
-<path class="w r" d="M330 660H480M710 660H860"/><text class="p m" x="405" y="648">red</text><text class="p m" x="785" y="648">red</text>
-<path class="w" stroke="#aab4c0" d="M330 720H860"/><path class="w k" d="M330 760H860"/><text class="p m" x="595" y="745">white and black: do not cut</text>
-<rect class="b" x="860" y="590" width="200" height="210" rx="10"/><text class="t m" x="960" y="622">Power board</text><text class="p" x="872" y="700">J5</text><text class="p e" x="1048" y="666">J4</text><text class="p e" x="1048" y="766">J2</text>
+<path class="w r" d="M710 660H860"/><text class="p m" x="785" y="648">red</text>
+<path class="w" stroke="#aab4c0" d="M480 660H400V720H860"/><text class="p m" x="595" y="745">white</text>
+<path class="w k" d="M800 760H860"/><path class="w" stroke="#d22f27" d="M786 750L806 770M806 750L786 770"/><text class="p e" x="772" y="766">black: not connected</text>
+<rect class="b" x="860" y="590" width="200" height="210" rx="10"/><text class="t m" x="960" y="622">Power board</text><text class="p" x="872" y="666">J5 KANG</text><text class="p" x="872" y="726">J5 +5 V</text><text class="p" x="872" y="766">J5 GND</text><text class="p e" x="1048" y="666">J4</text><text class="p e" x="1048" y="766">J2</text>
 <rect class="b" x="1140" y="620" width="180" height="70" rx="10"/><text class="t m" x="1230" y="662">Peltier</text>
 <rect class="b" x="1140" y="725" width="180" height="75" rx="10"/><text class="p m" x="1230" y="757">5 V step-down</text><text class="p m" x="1230" y="780">from 12 V 2 A adapter</text>
 <path class="w r" d="M1060 645H1140"/><path class="w k" d="M1060 670H1140"/><path class="w r" d="M1060 748H1140"/><path class="w k" d="M1060 775H1140"/>
@@ -30,4 +30,4 @@
 <path class="w k" d="M530 1005L606 983"/><circle cx="530" cy="1005" r="5"/><circle cx="614" cy="1005" r="5"/><text class="p" x="440" y="1032">K3 COM</text><text class="p" x="625" y="1032">K3 NO</text>
 <rect class="b" x="900" y="915" width="180" height="70" rx="10"/><text class="t m" x="990" y="957">Cabinet LED</text><path class="w k" d="M1080 950H1180"/><text class="p" x="1194" y="956">Light GND</text>
 <text class="n" x="50" y="1082">Both K3 wires must come from the same switch line. Light plus and minus on K3 will short when the relay turns on.</text>
-<text class="n" x="50" y="1108">12 V must never enter the cabinet: only the 5 V step-down output goes to J2. With the ESP32 off, K4 rests on NC and the cabinet dries as it did originally.</text></svg>
+<text class="n" x="50" y="1108">12 V must never enter the cabinet: only the 5 V step-down output goes to J2. With the ESP32 off, K4 rests on NC and the cabinet dries nonstop.</text></svg>

@@ -16,7 +16,7 @@ struct DryControl {
   uint32_t tChange = 0;
   void update(float rh, bool valid, uint32_t now, const Settings &s) {
     bool want = cut;
-    if (!valid) want = false;               // no reading: behave like the original cabinet
+    if (!valid) want = false;               // no reading: keep drying
     else if (rh <= s.stopRh) want = true;
     else if (rh >= s.startRh) want = false;
     if (want == cut) return;

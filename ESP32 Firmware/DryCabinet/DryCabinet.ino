@@ -5,7 +5,7 @@
   OLED 2.42" SSD1309 (SPI): VSS GND | VDD 3V3 | SCLK D18 | SDA D23 | RES D4 | DC D17 | CS D5
   SHT3X (I2C)             : VIN 3V3 | GND GND | SDA D21 | SCL D22
   4-relay board           : IN4 D26 | IN1 D25 | IN3 D33 | VCC 5V + yellow jumper on | GND GND (never tie relay VCC to 3V3)
-    K4 COM+NC: RED wire of the cabinet's 3-wire plug (drying command)
+    K4 COM+NC: +5 V (white) to KANG (red) on the power board plug J5. Original control board removed
     K1 COM+NO: 5 V fan        K3 COM+NO: cabinet light
 
   Serial 115200: i info, t logic check, d demo 60 s (relays untouched), s frame dump.
