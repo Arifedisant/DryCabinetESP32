@@ -39,7 +39,7 @@ uint32_t tDemo = 0, frames = 0, tFps = 0;
 bool demoOn = false;
 float fps = 0;
 
-// A new firmware must prove itself for 30 s, otherwise the bootloader returns to the previous one.
+// A new firmware must run for 30 s and join the WiFi within 4 minutes, otherwise the cabinet returns to the previous one.
 extern "C" bool verifyRollbackLater() { return true; }
 
 void saveSettings(const Settings &s) { prefs.putBytes("cfg1", &s, sizeof s); }
@@ -178,7 +178,19 @@ void loop() {
   bootButton(now);
 
   static bool proven = false;
-  if (!proven && now > 30000 && sh.netAlive) { proven = true; esp_ota_mark_app_valid_cancel_rollback(); }
+  static Hold linked;
+  if (!proven) {
+    bool there;
+    { Lock l; there = sh.netAlive && (sh.wifi || sh.setup); }      // setup = no WiFi saved, so there is nothing to join
+    if (linked.update(there, now, 10000) && now > 30000) { proven = true; esp_ota_mark_app_valid_cancel_rollback(); }
+    else if (now > 4 * MINUTE) {
+      proven = true;                        // one attempt; an already accepted version simply keeps running
+      const esp_partition_t *me = esp_ota_get_running_partition();
+      esp_ota_img_states_t st;
+      if (esp_ota_get_state_partition(me, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY
+          && esp_ota_mark_app_invalid_rollback_and_reboot() != ESP_OK) esp_ota_mark_app_valid_cancel_rollback();
+    }
+  }
 
   Settings cfg;
   int8_t cmd, test[5];

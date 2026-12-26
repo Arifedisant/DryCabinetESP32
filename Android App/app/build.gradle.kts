@@ -12,8 +12,8 @@ android {
         applicationId = "com.xcalt.drycabinet"
         minSdk = 29
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.4.0"
+        versionCode = 14
+        versionName = "1.4.7"
         val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         resValue("string", "away_address", local.getProperty("cabinet.away", ""))
     }

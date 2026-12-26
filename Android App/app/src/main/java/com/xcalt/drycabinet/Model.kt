@@ -236,7 +236,7 @@ class Model(app: Application) : AndroidViewModel(app) {
             if (s.fw == old || s.fw == fw.code) config = runCatching { cab.config() }.getOrNull() ?: config
             return@launch
         }
-        update = Update.Done(false, "The cabinet has not come back yet. Check its screen.")
+        update = Update.Done(false, "The cabinet has not come back yet. If the new version cannot join the WiFi, the old one returns within 5 minutes.")
     }
 }
 

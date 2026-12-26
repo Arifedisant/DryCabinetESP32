@@ -255,6 +255,43 @@ void historyGet() {
   web.sendContent("");
 }
 
+// Puts records from a backup back, one UTC day per call: day=20814&recs=time,humidity x10,temperature x10,run;...
+// Records that are already here stay as they are, nothing is ever removed.
+void historyPost() {
+  if (!guard()) return;
+  uint32_t day = strtoul(web.arg("day").c_str(), nullptr, 10), now = time(nullptr);
+  if (!timeValid() || day > now / 86400 || day + 31 < now / 86400) { json(400, "{\"error\":\"day\"}"); return; }
+  std::vector<Rec> all;
+  if (LittleFS.exists(dayFile(day))) {
+    File f = LittleFS.open(dayFile(day), "r");
+    Rec r;
+    while (f && f.read((uint8_t *)&r, sizeof r) == sizeof r) all.push_back(r);
+  }
+  const String recs = web.arg("recs");
+  int added = 0;
+  for (const char *p = recs.c_str(); *p;) {
+    unsigned long t; int rh, temp, run, n = 0;
+    if (sscanf(p, "%lu,%d,%d,%d;%n", &t, &rh, &temp, &run, &n) != 4 || !n || t / 86400 != day || t > now
+        || rh < 0 || rh > 1000 || temp < -400 || temp > 1250 || run < 0 || run > 100 || all.size() >= 400) {
+      json(400, "{\"error\":\"record\"}"); return;
+    }
+    p += n;
+    bool have = false;
+    for (auto &a : all) have |= a.t == t;
+    if (have) continue;
+    all.push_back({(uint32_t)t, (int16_t)rh, (int16_t)temp, (uint8_t)run, {0, 0, 0}});
+    added++;
+  }
+  if (added) {
+    std::sort(all.begin(), all.end(), [](const Rec &a, const Rec &b) { return a.t < b.t; });
+    File f = LittleFS.open("/new", "w");                       // the old file stays until the new one is complete
+    size_t want = all.size() * sizeof(Rec), got = f ? f.write((const uint8_t *)all.data(), want) : 0;
+    f.close();
+    if (got != want || !LittleFS.rename("/new", dayFile(day))) { LittleFS.remove("/new"); json(500, "{\"error\":\"storage\"}"); return; }
+  }
+  json(200, ("{\"added\":" + String(added) + "}").c_str());
+}
+
 // ---------- firmware update ----------
 struct {
   bool ok = false, mark = false;
@@ -438,7 +475,11 @@ void connection() {
   if (have && (tryNow || (now - tTry > 20000 && (!sh.ap || WiFi.softAPgetStationNum() == 0)))) {
     tryNow = false; tTry = now;
     WiFi.disconnect();
+#ifdef WIFI_FAIL_TEST                        // bench builds only: no WiFi for 8 minutes, to check the return to the old version
+    WiFi.begin(ssid.c_str(), now < 8 * MINUTE ? "not-the-password" : pass.c_str());
+#else
     WiFi.begin(ssid.c_str(), pass.c_str());
+#endif
   }
   if (tryState == 1 && !tryNow && now - tTry > 15000) tryState = 2;
 }
@@ -472,6 +513,7 @@ void task(void *) {
   web.on("/api/light", HTTP_POST, lightPost);
   web.on("/api/test", HTTP_POST, testPost);
   web.on("/api/history", HTTP_GET, historyGet);
+  web.on("/api/history", HTTP_POST, historyPost);
   web.on("/api/update", HTTP_POST, updateDone, updateRaw);
   web.on("/api/wifi/forget", HTTP_POST, [] { if (guard()) { json(200, "{\"ok\":true}"); wipeWifi = true; } });
   web.on("/api/setup", HTTP_GET, setupGet);

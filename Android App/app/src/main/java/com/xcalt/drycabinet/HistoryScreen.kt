@@ -13,10 +13,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -119,10 +121,29 @@ private fun Chart(title: String, unit: String, list: List<Rec>, value: (Rec) -> 
                 drawText(t, topLeft = Offset(x(at), size.height - t.size.height))
             }
             val path = Path()
+            val far = maxOf(step, 720L) * 5 / 2
             pts.forEachIndexed { i, p ->
-                if (i == 0 || p.first - pts[i - 1].first > step * 5 / 2) path.moveTo(x(p.first), y(p.second)) else path.lineTo(x(p.first), y(p.second))
+                if (i == 0 || p.first - pts[i - 1].first > far) path.moveTo(x(p.first), y(p.second)) else path.lineTo(x(p.first), y(p.second))
             }
             drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            // Nothing was measured while the cabinet had no power: bridge the gap with dots and name the long ones.
+            val gaps = pts.zipWithNext().filter { (a, b) -> b.first - a.first > far }
+            val dots = PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 7.dp.toPx()))
+            gaps.forEach { (a, b) -> drawLine(color.copy(alpha = 0.55f), Offset(x(a.first), y(a.second)), Offset(x(b.first), y(b.second)), 2.5.dp.toPx(), StrokeCap.Round, dots) }
+            gaps.forEach { (a, b) ->
+                val t = measure.measure("Power Outage", label.copy(fontSize = 10.dp.toSp(), lineHeight = 12.dp.toSp()))
+                val pill = Size(t.size.width + 12.dp.toPx(), 16.dp.toPx())
+                val room = x(b.first) - x(a.first)
+                if (b.first - a.first < 3600 || room < pill.width * 0.2f) return@forEach
+                val atX = ((x(a.first) + x(b.first) - pill.width) / 2).coerceIn(left, size.width - pill.width)
+                // On the dots when it fits, otherwise just above the line, or below it when there is no space above.
+                val space = 7.dp.toPx()
+                val near = (pts.filter { x(it.first) in atX - space..atX + pill.width + space } + a + b).map { y(it.second) }
+                val over = near.min() - space - pill.height
+                val at = Offset(atX, if (room > pill.width * 0.95f) (y(a.second) + y(b.second) - pill.height) / 2 else if (over >= top) over else minOf(near.max() + space, bottom - pill.height))
+                drawRoundRect(Color(0xFF1B2C40), at, pill, CornerRadius(pill.height / 2))
+                drawText(t, topLeft = Offset(at.x + 6.dp.toPx(), at.y + (pill.height - t.size.height) / 2))
+            }
             val mark = touch ?: pts.last()
             if (touch != null) drawLine(Dim, Offset(x(mark.first), top), Offset(x(mark.first), bottom), 1.dp.toPx())
             drawCircle(Card, 6.dp.toPx(), Offset(x(mark.first), y(mark.second)))

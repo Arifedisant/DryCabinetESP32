@@ -1,5 +1,6 @@
 package com.xcalt.drycabinet
 
+import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,11 +13,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WifiOff
@@ -28,14 +31,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,7 +55,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 
 @Composable
@@ -61,33 +74,34 @@ fun NowScreen(m: Model) {
         }
         if (!m.offline) Alerts.title(s)?.let { Banner(Icons.Rounded.Warning, it, Alerts.text(s), if (s.lost) Red else Amber) }
         val fade = Modifier.alpha(if (m.offline) 0.45f else 1f)
-        Gauge(s, fade)
+        Gauge(s, m.offline, fade)
         Row(fade.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Tile("Temperature", s.temp?.let { "%.1f °C".format(it) } ?: "No reading", Modifier.weight(1f)) {
                 Icon(Icons.Rounded.Thermostat, null, tint = Dim, modifier = Modifier.size(26.dp))
             }
             Tile("Fan", if (s.fan) "Running" else "Off", Modifier.weight(1f)) { Fan(s.fan) }
         }
-        LightButton(m, s, fade)
+        SwitchRow(
+            Icons.Rounded.Lightbulb, Color(0xFFFFD66B), "Light",
+            if (!s.light) "Off" else if (s.lightLeft > 0) "On. Turns off in %d:%02d".format(s.lightLeft / 60, s.lightLeft % 60) else "On",
+            s.light, !m.lightBusy && !m.offline, fade,
+        ) { m.light(it) }
         val c = m.config
-        if (c != null && s.fw >= 105) Row(
-            fade.fillMaxWidth().background(Card, RoundedCornerShape(20.dp)).padding(horizontal = 22.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Cabinet screen", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (s.isNight) "Night hours. Back on at ${hour(c.nightTo)}." else if (c.dark) "Off. Humidity control keeps running." else "On", color = Dim, fontSize = 14.sp)
-            }
-            Switch(!c.dark && !s.isNight, { m.save(c.copy(dark = !it)) }, enabled = !m.offline && !s.isNight)
-        }
+        if (c != null && s.fw >= 105) SwitchRow(
+            Icons.Rounded.Monitor, Blue, "Cabinet screen",
+            if (s.isNight) "Night hours. Back on at ${hour(c.nightTo)}." else if (c.dark) "Off. Humidity control keeps running." else "On",
+            !c.dark && !s.isNight, !m.offline && !s.isNight, fade,
+        ) { m.save(c.copy(dark = !it)) }
     }
 }
 
 @Composable
-private fun Gauge(s: State, modifier: Modifier) {
+private fun Gauge(s: State, offline: Boolean, modifier: Modifier) {
     val rh by animateFloatAsState(s.rh ?: 30f, tween(900), label = "rh")
     val color by animateColorAsState(when { s.rh == null -> Dim; s.high || s.low -> Amber; s.drying -> Blue; else -> Green }, label = "c")
     Box(modifier.fillMaxWidth().widthIn(max = 380.dp).aspectRatio(1.12f), Alignment.Center) {
+        val sea = remember { Sea() }
+        Water(s, offline, sea, Modifier.fillMaxSize().padding(12.dp))
         Canvas(Modifier.fillMaxSize().padding(12.dp)) {
             val w = 16.dp.toPx()
             val d = minOf(size.width, size.height * 1.12f) - w
@@ -103,12 +117,12 @@ private fun Gauge(s: State, modifier: Modifier) {
                 drawCircle(color, w * 0.72f, p)
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.offset(y = (-24).dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Humidity", color = Dim, fontSize = 16.sp)
             if (s.rh == null) Text("No reading", fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
             else Row {
-                Text("%.1f".format(rh), Modifier.alignByBaseline(), fontSize = 72.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                Text(" %", Modifier.alignByBaseline(), fontSize = 26.sp, color = Dim)
+                Text("%.1f".format(rh), Modifier.alignByBaseline().onGloballyPositioned { sea.at[0] = it }, onTextLayout = { sea.text[0] = it }, fontSize = 72.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                Text(" %", Modifier.alignByBaseline().onGloballyPositioned { sea.at[1] = it }, onTextLayout = { sea.text[1] = it }, fontSize = 26.sp, color = Dim)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(10.dp).background(color, RoundedCornerShape(5.dp)))
@@ -120,11 +134,89 @@ private fun Gauge(s: State, modifier: Modifier) {
     }
 }
 
+private class Sea {
+    var work = -1f; var rh = 0f; var last = 0L
+    var own: LayoutCoordinates? = null
+    val at = arrayOfNulls<LayoutCoordinates>(2)      // the number and the percent sign
+    val text = arrayOfNulls<TextLayoutResult>(2)
+    val z = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.DEFAULT_BOLD }
+
+    /** Where a drop lets go: the lowest point of every character of the reading, in pixels of the drawing. */
+    fun tips(): List<Offset> {
+        val own = own?.takeIf { it.isAttached } ?: return emptyList()
+        return (0..1).flatMap { n ->
+            val at = at[n]?.takeIf { it.isAttached }; val t = text[n]
+            if (at == null || t == null) return@flatMap emptyList()
+            val zero = own.localPositionOf(at, Offset.Zero); val chars = t.layoutInput.text
+            chars.indices.filter { chars[it] != ' ' }.map { i ->
+                val b = t.getBoundingBox(i)
+                val part = when (chars[i]) { '1' -> 0.55f; '2' -> 0.3f; '4' -> 0.7f; '7' -> 0.35f; '%' -> 0.78f; else -> 0.5f }
+                zero + Offset(b.left + b.width * part, t.firstBaseline)
+            }
+        }
+    }
+}
+
+/** Water behind the reading, the same scene as on the cabinet's own screen. It stands higher when the air is more humid. */
+@Composable
+private fun Water(s: State, offline: Boolean, sea: Sea, modifier: Modifier) {
+    val resolver = LocalContext.current.contentResolver
+    val still = offline || remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val frame = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(still) { while (!still) withFrameNanos { frame.longValue = it } }          // sleeps while the app is not on screen
+    Canvas(modifier.onGloballyPositioned { sea.own = it }) {
+        val now = frame.longValue
+        val want = if (s.drying) 1f else 0f; val rh = s.rh ?: 30f
+        if (sea.work < 0) { sea.work = want; sea.rh = rh }
+        val ease = if (still) 1f else 1 - exp(-2 * ((now - sea.last) / 1e9f).coerceIn(0f, 0.1f))
+        sea.last = now; sea.work += (want - sea.work) * ease; sea.rh += (rh - sea.rh) * ease
+        val work = sea.work; val sec = if (still) 0.62 else now / 1e9
+        // Drawn in the units of the web page: the ring has its centre at 150, 150 and a radius of 131.
+        val edge = 8.dp.toPx(); val d = minOf(size.width, size.height * 1.12f) - 2 * edge; val u = d / 262; val mid = size.width / 2
+        val zero = Offset(mid - 150 * u, edge + d / 2 - 150 * u)
+        val from = if (s.rh == null) emptyList() else sea.tips().map { (it - zero) / u }
+        withTransform({
+            translate(zero.x, zero.y); scale(u, u, Offset.Zero)
+            clipPath(Path().apply { addOval(Rect(Offset(150f, 150f), 116f)) })
+        }) {
+            val top = 236 - 34 * ((sea.rh - 30) / 30).coerceIn(0f, 1f); val amp = 1 + 2.2f * work
+            for ((i, tip) in from.withIndex()) {
+                val f = ((sec / 2.3 + i * 0.382) % 1).toFloat(); val t = (f - 0.45f) / 0.55f; val x = tip.x; val y = tip.y + 2.6f + t * t * 230
+                val r0 = 3.6f * f / 0.45f * work
+                if (f < 0.45f) drawCircle(Blue, r0, Offset(x, tip.y + 0.7f * r0), 0.75f * work)
+                else if (y < top) drawPath(Path().apply {
+                    val r = 3.6f
+                    moveTo(x, y - r * 2.5f); quadraticTo(x + r * 0.3f, y - r * 1.2f, x + r * 0.88f, y - r * 0.48f)
+                    arcTo(Rect(Offset(x, y), r), -28.6f, 237.2f, false)
+                    quadraticTo(x - r * 0.3f, y - r * 1.2f, x, y - r * 2.5f)
+                }, Blue, 0.6f * work)
+                else {
+                    val q = (y - top) / 60
+                    if (q > 1) continue
+                    val a = 0.7f * work * (1 - q)
+                    for (k in -1..1) drawCircle(Blue, 1.5f, Offset(x + k * (4 + 12 * q), top - 4 - (if (k == 0) 36 else 26) * q * (1 - q)), a)
+                    drawOval(Blue, Offset(x - 4 - 20 * q, top - 3 * q), Size(8 + 40 * q, 2 + 6 * q), a, Stroke(1.2f))
+                }
+            }
+            for ((a, v, shift) in listOf(Triple(0.16f, 2.1, 2f), Triple(0.26f, -3.0, 0f))) drawPath(Path().apply {
+                moveTo(30f, 274f)
+                for (x in 30..270 step 4) lineTo(x.toFloat(), top - shift + amp * (sin(x * 0.058 + sec * v) + 0.6 * sin(x * 0.031 - sec * v * 0.7)).toFloat())
+                lineTo(270f, 274f); close()
+            }, Blue, a)
+            if (work < 0.4f) repeat(3) { i ->
+                val f = ((sec / 3.6 + i / 3.0) % 1).toFloat()
+                sea.z.color = Dim.copy(alpha = (1 - work / 0.4f) * sin(PI * f).toFloat() * 0.8f).toArgb(); sea.z.textSize = 9 + 8 * f
+                drawContext.canvas.nativeCanvas.drawText("z", 190 + 18 * f + 2 * sin(f * 9f), 78 - 22 * f, sea.z)
+            }
+        }
+    }
+}
+
 @Composable
 private fun Fan(on: Boolean) {
     val turn = if (on) {
         val t = rememberInfiniteTransition(label = "fan")
-        t.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "a").value
+        t.animateFloat(0f, 360f, infiniteRepeatable(tween(750, easing = LinearEasing)), label = "a").value
     } else 0f
     val color = if (on) Blue else Dim
     Canvas(Modifier.size(26.dp)) {
@@ -145,27 +237,19 @@ private fun Fan(on: Boolean) {
 }
 
 @Composable
-private fun LightButton(m: Model, s: State, modifier: Modifier) {
-    val back by animateColorAsState(if (s.light) Color(0xFFFFD66B) else Card, label = "l")
-    val ink = if (s.light) Color(0xFF3A2A00) else Ink
+private fun SwitchRow(icon: ImageVector, lit: Color, title: String, text: String, on: Boolean, enabled: Boolean, modifier: Modifier, set: (Boolean) -> Unit) {
+    val tint by animateColorAsState(if (on) lit else Dim, label = "l")
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(back)
-            .clickable(enabled = !m.lightBusy && !m.offline, role = Role.Switch, onClickLabel = if (s.light) "Turn light off" else "Turn light on") { m.light(!s.light) }
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card).toggleable(on, enabled, Role.Switch, set)
+            .padding(horizontal = 22.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(Icons.Rounded.Lightbulb, null, tint = if (s.light) ink else Dim, modifier = Modifier.size(34.dp))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(30.dp))
         Column(Modifier.weight(1f)) {
-            Text("Light", color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text(
-                when {
-                    !s.light -> "Tap to turn on"
-                    s.lightLeft > 0 -> "Turns off in %d:%02d".format(s.lightLeft / 60, s.lightLeft % 60)
-                    else -> "Tap to turn off"
-                }, color = if (s.light) ink else Dim, fontSize = 15.sp,
-            )
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = Dim, fontSize = 14.sp)
         }
-        Text(if (s.light) "On" else "Off", color = ink, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+        Switch(on, null, enabled = enabled)
     }
 }
 
