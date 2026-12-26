@@ -18,7 +18,7 @@ void setNight(const Night &n);
 namespace net {
 
 constexpr char AP_NAME[] = "DryCabinet-Setup";
-constexpr int MAX_KEYS = 5;
+constexpr int MAX_KEYS = 10;
 const IPAddress AP_IP(192, 168, 4, 1);
 
 // Browsers open spare connections without asking anything. Those must not hold up the real requests.
@@ -74,6 +74,16 @@ void history() {
 }
 
 // ---------- access ----------
+// Only the home network, the setup hotspot and the away router may talk to the cabinet. Everyone else gets nothing, not even a pairing code.
+bool welcome() {
+  uint32_t ip = web.client().remoteIP(), own = WiFi.localIP(), mask = WiFi.subnetMask();
+  return web.client().localIP() == AP_IP || (ip & mask) == (own & mask) || ip == (uint32_t)IPAddress(AWAY_ROUTER);
+}
+struct Stranger : RequestHandler {           // registered first, so it is asked before every page
+  bool canHandle(HTTPMethod, String) override { return !welcome(); }
+  bool handle(WebServer &s, HTTPMethod, String) override { s.send(403, "text/plain", "Not allowed"); return true; }
+};
+
 bool fromSetup() { return web.client().localIP() == AP_IP; }
 bool allowed() {
   String k = web.header("X-Key");
@@ -126,10 +136,15 @@ void pairFinish() {
   }
   char k[33];
   for (int i = 0; i < 4; i++) snprintf(k + i * 8, 9, "%08x", (unsigned)esp_random());
-  keys[nextKey] = k;
-  prefs.putString(("k" + String(nextKey)).c_str(), k);
-  nextKey = (nextKey + 1) % MAX_KEYS;
-  prefs.putInt("nk", nextKey);
+  int at = 0;
+  while (at < MAX_KEYS && keys[at].length()) at++;
+  if (at == MAX_KEYS) {                     // full: replace in turn
+    at = nextKey;
+    nextKey = (nextKey + 1) % MAX_KEYS;
+    prefs.putInt("nk", nextKey);
+  }
+  keys[at] = k;
+  prefs.putString(("k" + String(at)).c_str(), k);
   char b[64]; snprintf(b, sizeof b, "{\"key\":\"%s\"}", k);
   json(200, b);
 }
@@ -447,6 +462,7 @@ void task(void *) {
 
   static const char *H[] = {"X-Key", "X-MD5", "X-Size", "X-Name"};
   web.collectHeaders(H, 4);
+  web.addHandler(new Stranger);
   web.on("/api/hello", HTTP_GET, hello);
   web.on("/api/pair/start", HTTP_POST, pairStart);
   web.on("/api/pair/finish", HTTP_POST, pairFinish);

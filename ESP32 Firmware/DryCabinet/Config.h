@@ -3,8 +3,8 @@
 #include <stdint.h>
 #include <math.h>
 
-#define FW_CODE 114                         // raise both for every release
-#define FW_NAME "1.0.14"
+#define FW_CODE 115                         // raise both for every release
+#define FW_NAME "1.0.15"
 #define FW_MARK "DRYCABINET-FW1"            // must be inside any .bin accepted by the updater
 #define OWNER "Arif Edi Sant"               // bottom right corner of the screen
 #define FW_STR2(x) #x
@@ -15,6 +15,7 @@ constexpr int PIN_DRY = 26, PIN_FAN = 25, PIN_LIGHT = 33;   // relay inputs IN4,
 constexpr int PIN_SDA = 21, PIN_SCL = 22;
 constexpr int PIN_BOOT = 0;                 // hold 5 s: forget WiFi and paired phones
 constexpr long TZ_OFFSET = 7 * 3600;        // WIB
+constexpr uint8_t AWAY_ROUTER[4] = {192, 168, 88, 1};   // visitors from away arrive through this router; other networks are refused
 
 struct Settings {
   float stopRh = 42, startRh = 45;          // stop drying at, start drying at

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,8 +12,10 @@ android {
         applicationId = "com.xcalt.drycabinet"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.3.2"
+        versionCode = 7
+        versionName = "1.4.0"
+        val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+        resValue("string", "away_address", local.getProperty("cabinet.away", ""))
     }
     buildTypes {
         release {

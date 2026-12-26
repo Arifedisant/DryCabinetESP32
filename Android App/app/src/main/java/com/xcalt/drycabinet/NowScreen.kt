@@ -54,7 +54,7 @@ fun NowScreen(m: Model) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (m.offline) Banner(Icons.Rounded.WifiOff, "Not connected", "Connect this phone to your home WiFi. The cabinet keeps working by itself.", Amber)
+        if (m.offline) Banner(Icons.Rounded.WifiOff, "Not connected", "Connect this phone to your home WiFi, or turn on ZeroTier when you are away. The cabinet keeps working by itself.", Amber)
         if (s == null) {
             if (!m.offline) Box(Modifier.fillMaxWidth().height(360.dp), Alignment.Center) { CircularProgressIndicator() }
             return@Column

@@ -17,14 +17,12 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/** Asks the cabinet every 15 minutes while the phone is on the home WiFi. */
+/** Asks the cabinet every 15 minutes while the phone can reach it, at home or through ZeroTier. */
 class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     override suspend fun doWork(): Result {
         val cab = Cabinet(applicationContext)
-        if (!cab.paired || !cab.onWifi) return Result.success()
-        val s = runCatching { cab.state() }.getOrNull()
-            ?: runCatching { if (cab.find()) cab.state() else null }.getOrNull()
-            ?: return Result.success()
+        if (!cab.paired) return Result.success()
+        val s = runCatching { if (cab.find()) cab.state() else null }.getOrNull() ?: return Result.success()
         Alerts.show(applicationContext, s)
         return Result.success()
     }

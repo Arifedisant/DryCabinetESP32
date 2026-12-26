@@ -31,7 +31,7 @@ fun SettingsScreen(m: Model) {
     if (c == null || s == null || m.offline) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Settings live on the cabinet", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text("Connect this phone to your home WiFi to change them.", color = Dim)
+            Text("Connect this phone to your home WiFi, or turn on ZeroTier when you are away.", color = Dim)
             OutlinedButton({ m.forget() }) { Text("Search for the cabinet again") }
         }
         return
@@ -75,7 +75,7 @@ fun SettingsScreen(m: Model) {
             if (c.lightMin == 0) Text("A light turned on by the door still goes off after 5 minutes.", color = Dim, fontSize = 14.sp)
         }
         Group("Alerts") {
-            Toggle("Notify this phone", "Checked about every 15 minutes while on home WiFi.", alerts) { on ->
+            Toggle("Notify this phone", "Checked about every 15 minutes at home, or away while ZeroTier is on.", alerts) { on ->
                 when {
                     !on -> { Alerts.enable(ctx, false); alerts = false }
                     Alerts.allowed(ctx) -> { Alerts.enable(ctx, true); alerts = true }

@@ -126,6 +126,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     /** Runs while the app is on screen. */
     suspend fun poll() {
         var fails = 0
+        if (stage == Stage.READY && update == null) cab.locate()     // home or away, decided each time the app opens
         while (true) {
             if (stage == Stage.READY && (update == null || update is Update.Done)) {
                 try {

@@ -11,7 +11,8 @@ The original control board is faulty: set to 42%, the cabinet dropped to 36%. Th
 - Web app for iPhone and computers, served by the ESP32 itself: open `http://drycabinet.local` and add it to the Home Screen
 - The light turns on when the door is opened, the screen turns off during quiet hours
 - Firmware updates over WiFi, with automatic rollback if a new version fails
-- Works on the home WiFi only, with no outside server
+- Works on the home WiFi, and from anywhere through your own ZeroTier network, with no outside server
+- MCP server that lets Claude read the humidity and change the settings
 
 ## Contents
 
@@ -22,6 +23,7 @@ The original control board is faulty: set to 42%, the cabinet dropped to 36%. Th
 | [Wiring 1](Docs/Wiring%201%20Control.png) and [Wiring 2](Docs/Wiring%202%20Power%20and%20Relays.png) | Wiring diagrams (PNG and SVG) |
 | [ESP32 Firmware/DryCabinet](ESP32%20Firmware/DryCabinet) | ESP32 firmware (Arduino), with the iPhone page in `web` |
 | [Android App](Android%20App) | App source (Kotlin, Jetpack Compose) |
+| [MCP Server](MCP%20Server) | MCP server for Claude (Rust) |
 | [APK](APK) | Ready-to-install app |
 
 Start with the [Shop Manual](Docs/Shop%20Manual.md).
@@ -36,3 +38,4 @@ Built, tested and fully working on a real Andbon AD-80S.
 
 - **ESP32:** Arduino IDE, esp32 board package 2.0.17, U8g2 library, board *DOIT ESP32 DEVKIT V1*
 - **Android:** JDK 17 and Android SDK 36, then `gradlew :app:assembleRelease` in `Android App`
+- **MCP server:** Rust, then `cargo build --release` in `MCP Server`

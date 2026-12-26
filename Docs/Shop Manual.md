@@ -1,7 +1,7 @@
 # Shop Manual: Dry Cabinet ESP32
 
 Service manual for the **Andbon AD-80S** dry cabinet with its control board replaced by an ESP32.
-Applies to firmware 1.0.14 and Android app 1.3.2.
+Applies to firmware 1.0.15 and Android app 1.4.0.
 
 Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it works](#3-how-it-works) · [Safety](#4-safety) · [Installation](#5-installation) · [Firmware](#6-installing-the-firmware) · [WiFi and phone](#7-connecting-wifi-and-a-phone) · [Operation](#8-operation) · [Testing](#9-testing) · [Troubleshooting](#10-troubleshooting) · [Reference readings](#11-reference-readings) · [Maintenance](#12-maintenance)
 
@@ -24,7 +24,7 @@ Built, tested and fully working on a real Andbon AD-80S.
 | Automatic light | on above 47%, off at 46% or after 5 minutes |
 | Quiet hours | 1 AM to 5 AM: screen off, no automatic light |
 | History | one point every 12 minutes, kept for about 31 days |
-| Network | 2.4 GHz home WiFi, no outside server |
+| Network | 2.4 GHz home WiFi, no outside server. From away through ZeroTier |
 
 ## 3. How it works
 
@@ -132,12 +132,25 @@ For later updates: raise `FW_CODE` and `FW_NAME`, build, copy the resulting `.bi
 3. Open **Dry Cabinet** from its new icon and tap **Show the code on the cabinet**.
 4. Enter the 6 digits shown on the cabinet screen.
 
-Pair inside the Home Screen app, not in Safari: the two keep separate storage. The page works on the home WiFi only and cannot send notifications while it is closed. New firmware is installed from the Android app.
+Pair inside the Home Screen app, not in Safari: the two keep separate storage. The page cannot send notifications while it is closed. New firmware is installed from the Android app or the MCP server.
 
 On a computer, open the same address in Chrome or Edge and pair it the same way.
 
-One cabinet accepts up to 5 phones or computers. A sixth replaces the oldest one.
+One cabinet accepts up to 10 phones or computers. An eleventh replaces the oldest one.
 New router or WiFi password: hold `BOOT` for 5 seconds. The WiFi and all phones are forgotten, then start again from step 1.
+
+**From away, through ZeroTier**
+
+The home router (or another device that is always on) must be a member of your ZeroTier network. This build uses a MikroTik with ZeroTier in front of the home router.
+
+1. Reserve the cabinet's address in the home router.
+2. MikroTik: forward one port, for example 8044, arriving on the ZeroTier interface to the home router. Masquerade it toward the LAN.
+3. Home router: forward port 8044 to port 80 of the cabinet.
+4. Set `AWAY_ROUTER` in `Config.h` to the LAN address of the MikroTik. The cabinet answers only its own WiFi and this address.
+5. Android: add `cabinet.away=<ZeroTier address>:8044` to `Android App/local.properties` and build the app. It then picks the home or the ZeroTier address by itself. The app in `APK` has no away address.
+6. iPhone or computer: turn on ZeroTier, open `http://<ZeroTier address>:8044` and pair once while standing at the cabinet.
+
+**Claude, through the MCP server**: see [MCP Server](../MCP%20Server/README.md).
 
 ## 8. Operation
 
@@ -151,7 +164,7 @@ New router or WiFi password: hold `BOOT` for 5 seconds. The WiFi and all phones 
 - Press `BOOT` briefly: screen off or on. During quiet hours: screen on for 1 minute.
 - After a power cut or an update, all settings return and the light goes back to on or off as it was. Its timer starts again from the full time.
 - After a power cut, the screen always starts switched on, except during quiet hours.
-- The phone checks for alerts about every 15 minutes, only on the home WiFi.
+- The phone checks for alerts about every 15 minutes, at home, or away while ZeroTier is on.
 
 ## 9. Testing
 
@@ -181,7 +194,7 @@ To check the logic without any load, open a serial monitor at 115200 and send `t
 | "No reading" | Sensor wire loose or swapped | Check 5.3. VIN must be on 3V3 |
 | Light does not turn on by itself | Humidity has never fallen to 46% | Normal during the first run |
 | Humidity does not fall | Door not sealed, or the fins are not cold | Check the door gasket, then the fins |
-| "Not connected" in the app | Phone on another WiFi, or no power at the cabinet | Use the same WiFi and check the power |
+| "Not connected" in the app | Phone on another WiFi, ZeroTier off while away, or no power at the cabinet | Use the home WiFi or turn on ZeroTier, and check the power |
 | Firmware upload fails | ESP32 did not enter download mode | Hold `BOOT` as the upload starts |
 
 ## 11. Reference readings

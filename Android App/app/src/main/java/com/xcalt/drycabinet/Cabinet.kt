@@ -101,6 +101,10 @@ class Cabinet(private val ctx: Context) {
     private var key: String? = prefs.getString("key", null)
     val paired get() = host != null && key != null
 
+    // Address through ZeroTier, set at build time (cabinet.away in local.properties). Empty = home network only.
+    private val awayHost = ctx.getString(R.string.away_address)
+    private var away = false
+
     // ---- first setup: the phone joins DryCabinet-Setup only for this app, then goes back by itself ----
     private var setupNet: Network? = null
     private var setupCall: ConnectivityManager.NetworkCallback? = null
@@ -143,9 +147,11 @@ class Cabinet(private val ctx: Context) {
     }
     val onWifi get() = wifi() != null
 
+    private val target get() = if (away) awayHost else host
+
     private fun open(host: String, path: String, timeout: Int): HttpURLConnection {
         val url = URL("http://$host$path")
-        val c = (wifi()?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
+        val c = ((if (host == awayHost) null else wifi())?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
         c.connectTimeout = timeout
         c.readTimeout = maxOf(timeout, 4000)
         c.useCaches = false
@@ -165,7 +171,7 @@ class Cabinet(private val ctx: Context) {
 
     private suspend fun call(path: String, form: Map<String, String>? = null, at: String? = null, timeout: Int = 4000): ByteArray =
         withContext(Dispatchers.IO) {
-            val c = open(at ?: host ?: throw IOException("no host"), path, timeout)
+            val c = open(at ?: target ?: throw IOException("no host"), path, timeout)
             try {
                 if (form != null) {
                     val body = form.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }.ifEmpty { "x=1" }.toByteArray()
@@ -204,7 +210,7 @@ class Cabinet(private val ctx: Context) {
         prefs.edit().putString("key", key).apply()
     }
     fun forget() {
-        host = null; id = null; key = null
+        host = null; id = null; key = null; away = false
         prefs.edit().clear().apply()
     }
 
@@ -213,14 +219,22 @@ class Cabinet(private val ctx: Context) {
         if (j.optString("app") != "drycabinet") return false
         val found = j.getString("id")
         if (id != null && id != found) return false          // someone else's cabinet
-        id = found; host = at
+        id = found; away = at == awayHost
+        if (!away || host == null) host = at
         prefs.edit().putString("id", id).putString("host", host).apply()
         return true
     }
 
-    /** Last address, then the network's own directory (mDNS), then every address of the home network. */
+    /** Home address when the phone is on WiFi, otherwise the ZeroTier one. */
+    suspend fun locate(): Boolean {
+        if (onWifi) host?.let { if (it != awayHost && hello(it, 1500)) return true }
+        return awayHost.isNotEmpty() && hello(awayHost, 6000)
+    }
+
+    /** The known addresses, then the network's own directory (mDNS), then every address of the home network. */
     suspend fun find(): Boolean {
-        host?.let { if (hello(it, 1500)) return true }
+        if (locate()) return true
+        if (!onWifi) return false
         mdns()?.let { if (hello(it, 2500)) return true }
         val cm = ctx.getSystemService(ConnectivityManager::class.java)
         val own = wifi()?.let { cm.getLinkProperties(it) }?.linkAddresses?.map { it.address }?.filterIsInstance<Inet4Address>()?.firstOrNull()
@@ -257,7 +271,7 @@ class Cabinet(private val ctx: Context) {
     }
 
     suspend fun update(fw: Firmware, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
-        val c = open(host ?: throw IOException("no host"), "/api/update", 5000)
+        val c = open(target ?: throw IOException("no host"), "/api/update", 5000)
         try {
             c.readTimeout = 30000
             c.requestMethod = "POST"
