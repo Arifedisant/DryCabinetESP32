@@ -39,7 +39,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .steps{margin:0;padding-left:24px;display:grid;gap:12px}
 .banner{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:16px}.banner b{font-weight:600}
 .fade{opacity:.45}
-#gauge{position:relative;max-width:360px;width:100%;margin:auto}#gauge svg{display:block;width:100%}#sea{position:absolute;inset:0;width:100%;height:100%}
+#gauge{position:relative;max-width:360px;width:100%;margin:auto}#gauge svg{display:block;width:100%}#sea,#wet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #needle{transition:transform .9s ease-out;transform-origin:150px 150px}
 #mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:13%}
 #rh{font-size:72px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}#rh.none{font-size:32px}
@@ -49,8 +49,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tiles{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px}
 .tile b{display:block;font-size:20px;font-weight:600;margin-top:4px;white-space:nowrap}.tile small{margin-top:6px}
 .tiles.three .tile{padding:16px 14px}
-.on #blades{animation:spin .75s linear infinite}#blades{transform-origin:12px 12px}.on.fan{color:var(--blue)}.fan{color:var(--dim)}
-@keyframes spin{to{transform:rotate(360deg)}}
+.on.fan{color:var(--blue)}.fan{color:var(--dim)}
 .tap{cursor:pointer}.tap svg.i{width:30px;height:30px;color:var(--dim);transition:color .25s}.tap:has(.sw:checked) svg.i{color:var(--lit)}
 .sw{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;margin:0;flex:none;transition:background .2s;cursor:pointer}
 .sw:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:transform .2s}
@@ -72,7 +71,7 @@ nav span{display:grid;place-items:center;width:62px;height:32px;border-radius:16
 #toast{position:fixed;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 86px);max-width:520px;margin:auto;background:var(--ink);color:#0a121c;border-radius:14px;padding:14px 18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}#toast.show{opacity:1}
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:24px;padding:24px;max-width:min(400px,86vw)}dialog::backdrop{background:#000a}dialog p{margin:10px 0 18px;color:var(--dim)}
 dialog .row{justify-content:flex-end}dialog .btn{width:auto;min-height:44px}
-@media(prefers-reduced-motion:reduce){.on #blades{animation:none}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -111,6 +110,7 @@ dialog .row{justify-content:flex-end}dialog .btn{width:auto;min-height:44px}
     </svg>
     <canvas id="sea" aria-hidden="true"></canvas>
     <div id="mid"><span class="dim">Humidity</span><div id="rh">--</div><div id="mode"><span id="dot"></span><span id="modeT"></span></div><span class="dim" id="goal" style="font-size:15px"></span></div>
+    <canvas id="wet" aria-hidden="true"></canvas>
   </div>
   <div class="tiles">
     <div class="card tile"><svg class="i dim"><use href="#iTemp"/></svg><small>Temperature</small><b id="temp">--</b></div>
@@ -324,75 +324,228 @@ function drawCfg() {
   show('same', c.nightFrom === c.nightTo);
 }
 
-// ---------- water behind the reading, the same scene as on the cabinet's own screen ----------
-// Units are those of the gauge drawing. The water stands higher when the air is more humid.
-const calm = matchMedia('(prefers-reduced-motion:reduce)'), sea = { on: false, work: null, rh: 0, last: 0 };
-// Where a drop lets go: the lowest point of every character of the reading, as a part of its width.
+// ---------- water on and behind the reading ----------
+// Units are those of the gauge drawing. More humid air: wetter characters, more drops, a faster fan and a higher water level.
+const wake = (() => {
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a);
+// Everything that follows the humidity.
+const WET  = [[30, .04], [36, .10], [41, .22], [45, .40], [50, .55], [60, .78], [70, .95], [80, 1]];      // wet part of the characters
+const RATE = [[30, .15], [36, .22], [41, .40], [45, 1.1], [50, 2.4], [60, 6], [70, 10], [80, 14]];       // drops per second
+const SPIN = [[30, .20], [36, .30], [41, .45], [45, .85], [50, 1.2], [60, 2], [70, 2.7], [80, 3]];       // fan turns per second
+const by = (t, v) => { if (v <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (v <= t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i]; return p + (q - p) * (v - a) / (b - a); } return t[t.length - 1][1]; };
+// Shapes: [weight in dry air, weight in humid air, smallest radius, largest radius]
+const KIND = { tear: [4, 3, 2.8, 3.7], bead: [5, 2, 1.7, 2.5], long: [1, 3, 2, 2.7], fat: [.3, 3, 4.4, 5.6], twin: [1, 2.5, 2.7, 3.4], bean: [1.5, 2, 2.7, 3.5], spray: [.6, 2.5, .8, 1.3] };
+
+const sea = { on: false, rh: 0, work: null, sec: 0, last: 0, glyphs: [], emit: [], drops: [], bits: [], rings: [], air: [], slides: [], angle: 0, spin: 0 };
+const N = 81, X0 = 30, DX = 3, high = new Float32Array(N), speed = new Float32Array(N);
+const G = 330;                                                    // units per second squared
+
+// the characters: place, ink and the spot where a drop lets go
 const TIP = { 1: .55, 2: .3, 4: .7, 7: .35, '%': .78 };
-function tips(g, w) {
-  const id = $('rh').textContent + w;
-  if (sea.id === id) return sea.tips;
-  const box = $('gauge').getBoundingClientRect(), u = 300 / box.width, out = [], walk = document.createTreeWalker($('rh'), NodeFilter.SHOW_TEXT), r = document.createRange();
+const mask = document.createElement('canvas');
+function measure(W, H, k) {
+  const box = $('gauge').getBoundingClientRect(), id = $('rh').textContent + W;
+  if (sea.id === id) return;
+  sea.id = id; mask.width = W; mask.height = H;
+  const u = 300 / box.width, m = mask.getContext('2d', { willReadFrequently: true }), walk = document.createTreeWalker($('rh'), NodeFilter.SHOW_TEXT), r = document.createRange(), out = [];
+  m.setTransform(k, 0, 0, k, 0, 0); m.fillStyle = '#fff';
   for (let n; (n = walk.nextNode());) {
-    const css = getComputedStyle(n.parentNode); g.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-    const up = g.measureText('0').fontBoundingBoxAscent;
+    const css = getComputedStyle(n.parentNode), px = parseFloat(css.fontSize) * u;
+    m.font = `${css.fontWeight} ${px}px ${css.fontFamily}`;
+    const up = m.measureText('0').fontBoundingBoxAscent, cap = m.measureText('0').actualBoundingBoxAscent;
     [...n.data].forEach((c, i) => {
       if (!/[\d.%]/.test(c)) return;
       r.setStart(n, i); r.setEnd(n, i + 1);
-      const b = r.getBoundingClientRect();
-      out.push([(b.left - box.left + b.width * (TIP[c] || .5)) * u, (b.top - box.top + up) * u]);
+      const b = r.getBoundingClientRect(), x = (b.left - box.left) * u, w = b.width * u, base = (b.top - box.top) * u + up;
+      m.fillText(c, x + (w - m.measureText(c).width) / 2, base);
+      out.push({ c, x, w, base, cap: c === '.' ? cap * .16 : cap, tip: x + w * (TIP[c] || .5), big: c === '.' ? .7 : c === '%' ? .75 : 1 });
     });
   }
-  sea.id = id;
-  return (sea.tips = out);
-}
-function water(sec) {
-  const el = $('sea'), w = el.clientWidth, dpr = devicePixelRatio || 1, W = Math.round(w * dpr), H = Math.round(w * 274 / 300 * dpr);
-  if (!w) return;
-  if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
-  const g = el.getContext('2d'), k = W / 300, work = sea.work;
-  const from = tips(g, w);
-  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 300, 274);
-  g.save(); g.beginPath(); g.arc(150, 150, 116, 0, 7); g.clip();
-  const top = 236 - 34 * Math.min(1, Math.max(0, (sea.rh - 30) / 30)), amp = 1 + 2.2 * work;
-  const drop = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r * 2.5); g.quadraticCurveTo(x + r * .3, y - r * 1.2, x + r * .88, y - r * .48); g.arc(x, y, r, -.5, Math.PI + .5); g.quadraticCurveTo(x - r * .3, y - r * 1.2, x, y - r * 2.5); g.fill(); };
-  from.forEach(([x, y0], i) => {
-    const f = (sec / 2.3 + i * .382) % 1, t = (f - .45) / .55, size = 3.6 * f / .45 * work, y = y0 + 2.6 + t * t * 230;
-    g.fillStyle = g.strokeStyle = '#4da3ff';
-    if (f < .45) { g.globalAlpha = .75 * work; g.beginPath(); g.arc(x, y0 + .7 * size, size, 0, 7); g.fill(); }
-    else if (y < top) { g.globalAlpha = .6 * work; drop(x, y, 3.6); }
-    else {
-      const q = (y - top) / 60;
-      if (q > 1) return;
-      g.globalAlpha = .7 * work * (1 - q);
-      for (const s of [-1, 0, 1]) { g.beginPath(); g.arc(x + s * (4 + 12 * q), top - 4 - (s ? 26 : 36) * q * (1 - q), 1.5, 0, 7); g.fill(); }
-      g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, top + 1, 4 + 20 * q, 1 + 3 * q, 0, 0, 7); g.stroke();
+  // Columns with a long run of ink are the strokes a bead can slide down.
+  for (const o of out) {
+    o.runs = [];
+    if (o.c === '.') continue;
+    const l = Math.round(o.x * k), t = Math.round((o.base - o.cap) * k), w = Math.round(o.w * k), h = Math.round(o.cap * k), d = m.getImageData(l, t, w, h).data;
+    for (let x = 0; x < w; x += 2) {
+      let from = -1;
+      for (let y = 0; y <= h; y++) {
+        const ink = y < h && d[(y * w + x) * 4 + 3] > 200;
+        if (ink && from < 0) from = y;
+        if (!ink && from >= 0) { if (y - from > h * .38) o.runs.push([(l + x) / k, (t + from) / k, (t + y) / k]); from = -1; }
+      }
     }
+  }
+  sea.glyphs = out;
+  while (sea.emit.length < out.length) sea.emit.push({ wait: rnd(0, 1.5) });
+  sea.emit.length = out.length;
+}
+
+// drops
+function pick() {
+  const q = clamp((sea.rh - 40) / 30), list = Object.entries(KIND).map(([k, v]) => [k, v[0] + (v[1] - v[0]) * q]);
+  let r = Math.random() * list.reduce((a, b) => a + b[1], 0);
+  for (const [k, w] of list) if ((r -= w) <= 0) return k;
+  return 'tear';
+}
+const top0 = () => 236 - 34 * clamp((sea.rh - 30) / 30);
+const level = x => { const p = clamp((x - X0) / DX, 0, N - 1.001), i = p | 0; return top0() - (high[i] + (high[i + 1] - high[i]) * (p - i)); };
+function hit(x, power, wide) {
+  const c = (x - X0) / DX;
+  for (let i = Math.max(1, Math.floor(c - 4)); i <= Math.min(N - 2, c + 4); i++) speed[i] -= power * Math.exp(-((i - c) ** 2) / wide);
+}
+function release(o, e) {
+  const d = { kind: e.kind, r: e.r, x: o.tip + e.dx, y: o.base + e.r * 1.4, v: 12, vx: 0, age: 0, turn: rnd(-1, 1) };
+  if (e.kind === 'spray') for (let i = 0, n = 3 + (Math.random() * 3 | 0); i < n; i++) sea.drops.push({ ...d, r: d.r * rnd(.7, 1.2), x: d.x + rnd(-5, 5), y: d.y + rnd(-1, 5), vx: rnd(-11, 11), v: rnd(0, 30) });
+  else sea.drops.push(d);
+}
+function splash(d) {
+  const y = level(d.x), m = d.r ** 2, q = clamp(d.r / 5);
+  hit(d.x, 7 + m * 2.6, 1 + d.r * .5);
+  const n = d.kind === 'spray' ? 0 : d.kind === 'fat' ? 9 : d.r < 2.6 ? 2 : 5;
+  for (let i = 0; i < n; i++) { const s = n > 1 ? i / (n - 1) * 2 - 1 : 0; sea.bits.push({ x: d.x + s * d.r, y: y - 1, vx: s * rnd(22, 44) * (.5 + q), v: -rnd(45, 85) * (.45 + q * .75) * (1 - .35 * Math.abs(s)), r: rnd(.6, 1.3) * (.6 + q * .7) }); }
+  sea.rings.push({ x: d.x, age: 0, r: d.r });
+  if (d.r > 2.6) for (let i = 0; i < d.r * 1.3; i++) sea.air.push({ x: d.x + rnd(-d.r, d.r) * 1.6, y: y + rnd(6, 10 + d.r * 4), r: rnd(.6, 1.7), at: rnd(0, 6), v: rnd(9, 18) });
+}
+function step(dt) {
+  const rate = by(RATE, sea.rh), n = sea.glyphs.length || 1, mean = n / rate;
+  sea.glyphs.forEach((o, i) => {
+    const e = sea.emit[i];
+    if (e.kind) {
+      e.age += dt;
+      if (e.age >= e.dur) { release(o, e); e.kind = null; e.wait = -Math.log(1 - Math.random()) * Math.max(.02, mean - e.dur); }
+    } else if (sea.work > .5 && (e.wait -= dt) <= 0) {
+      const kind = pick(), k = KIND[kind];
+      Object.assign(e, { kind, r: rnd(k[2], k[3]) * o.big, age: 0, dx: rnd(-1.5, 1.5) * o.big, dur: kind === 'spray' ? .05 : clamp(mean * .55, .22, 1.7) * rnd(.8, 1.2) });
+    } else e.wait = Math.min(e.wait, mean * 2.5);                 // a sudden rise of the humidity is seen at once
   });
-  for (const [a, v, shift] of [[.16, 2.1, 2], [.26, -3, 0]]) {
-    g.globalAlpha = a; g.fillStyle = '#4da3ff'; g.beginPath(); g.moveTo(30, 274);
-    for (let x = 30; x <= 270; x += 4) g.lineTo(x, top - shift + amp * (Math.sin(x * .058 + sec * v) + .6 * Math.sin(x * .031 - sec * v * .7)));
-    g.lineTo(270, 274); g.fill();
+  for (const d of sea.drops) {
+    d.age += dt; d.v += G * dt * (d.kind === 'spray' ? .75 : 1); d.y += d.v * dt; d.x += d.vx * dt;
+    if (d.y + d.r * .5 >= level(d.x)) { splash(d); d.gone = true; if (d.kind === 'twin') sea.drops.push({ kind: 'bead', r: d.r * .45, x: d.x, y: d.y - 13, v: d.v, vx: 0, age: 1, turn: 0 }); }
   }
-  if (work < .4) for (let i = 0; i < 3; i++) {
-    const f = (sec / 3.6 + i / 3) % 1;
-    g.globalAlpha = (1 - work / .4) * Math.sin(Math.PI * f) * .8; g.fillStyle = '#9db1c6'; g.font = `600 ${9 + 8 * f}px system-ui,-apple-system,sans-serif`;
-    g.fillText('z', 190 + 18 * f + 2 * Math.sin(f * 9), 78 - 22 * f);
+  for (const b of sea.bits) { b.v += G * dt; b.x += b.vx * dt; b.y += b.v * dt; if (b.v > 0 && b.y > level(b.x)) { b.gone = true; hit(b.x, 2.5 * b.r, 1); } }
+  for (const r of sea.rings) if ((r.age += dt) > .8) r.gone = true;
+  for (const a of sea.air) { a.y -= a.v * dt; a.x += Math.sin(sea.sec * 7 + a.at) * 5 * dt; if (a.y < level(a.x) + 1) a.gone = true; }
+  // Beads that run down over the dry part.
+  if (Math.random() < dt * by(WET, sea.rh) * 1.5) {
+    const g = sea.glyphs[Math.random() * n | 0];
+    if (g && g.runs.length) { const [x, a, b] = g.runs[Math.random() * g.runs.length | 0]; sea.slides.push({ x, a, y: a + 1, b, v: rnd(5, 14), r: rnd(1.5, 2.3), id: sea.id, stop: 0 }); }
   }
+  for (const s of sea.slides) {
+    if ((s.stop -= dt) < 0) { s.y += s.v * dt; s.v += 9 * dt; if (Math.random() < dt * 1.2) { s.stop = rnd(.1, .5); s.v = rnd(5, 12); } }
+    if (s.y > s.b || s.id !== sea.id) s.gone = true;
+  }
+  for (const k of ['drops', 'bits', 'rings', 'air', 'slides']) if (sea[k].some(o => o.gone)) sea[k] = sea[k].filter(o => !o.gone);
+  // The surface: every column is a spring that pulls its neighbours, so the waves really travel.
+  for (let i = 1; i < N - 1; i++) speed[i] += (850 * (high[i - 1] + high[i + 1] - 2 * high[i]) - 26 * high[i] - 2.1 * speed[i]) * dt;
+  for (let i = 1; i < N - 1; i++) high[i] += speed[i] * dt;
+  high[0] = high[1]; high[N - 1] = high[N - 2];
+}
+
+// drawing
+function body(g, x, y, r, a) {                                    // colour of a round piece of water
+  const c = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.5);
+  c.addColorStop(0, '#d5ecff'); c.addColorStop(.35, '#78bbff'); c.addColorStop(1, '#1f6fc9');
+  g.fillStyle = c; g.globalAlpha = a;
+}
+function shine(g, x, y, r) { g.globalAlpha *= .9; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - r * .36, y - r * .3, r * .15, r * .3, .5, 0, 7); g.fill(); }
+function shape(g, x, y, r, tail, lean = 0) {                      // round below, a tail of any length above
+  g.beginPath(); g.moveTo(x + lean, y - r * tail);
+  g.bezierCurveTo(x + lean * .6 + r * .12, y - r * (1 + tail * .28), x + r, y - r * .75, x + r, y);
+  g.arc(x, y, r, 0, Math.PI);
+  g.bezierCurveTo(x - r, y - r * .75, x + lean * .6 - r * .12, y - r * (1 + tail * .28), x + lean, y - r * tail); g.fill();
+}
+function drawDrop(g, d) {
+  const { x, y, r, kind } = d;
+  body(g, x, y, r, .92);
+  if (kind === 'bead' || kind === 'spray') { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  else if (kind === 'fat') { const q = .2 * Math.sin(d.age * 22) * Math.exp(-d.age * 1.6); g.beginPath(); g.ellipse(x, y, r * (1.06 + q), r * (.94 - q), 0, 0, 7); g.fill(); }
+  else if (kind === 'long') shape(g, x, y, r, 2.6 + Math.min(3.4, d.age * 9));
+  else if (kind === 'bean') { g.save(); g.translate(x, y); g.rotate(d.turn * .35 + Math.sin(d.age * 11) * .16); shape(g, 0, 0, r, 2.1, r * .7 * Math.sign(d.turn)); g.restore(); g.globalAlpha = .92; }
+  else if (kind === 'twin') {
+    const s = 5 + Math.min(9, d.age * 26), thin = 1 - d.age * 3.2;
+    g.beginPath(); g.ellipse(x, y, r, r * 1.08, 0, 0, 7); g.fill();
+    if (thin > 0) { g.strokeStyle = '#78bbff'; g.lineWidth = r * .55 * thin; g.beginPath(); g.moveTo(x, y - r * .8); g.lineTo(x, y - r - s); g.stroke(); }
+    body(g, x, y - r - s, r * .45, .92); g.beginPath(); g.arc(x, y - r - s, r * .45, 0, 7); g.fill();
+  } else shape(g, x, y, r, 2.5);
+  if (r > 1.5) shine(g, x, y, r);
+}
+function drawHang(g, o, e) {                                      // a drop that still hangs from its character: it swells, sags, gets a neck
+  const p = e.age / e.dur, r = e.r * Math.sqrt(p) * .96, sag = p > .72 ? (p - .72) / .28 : 0, x = o.tip + e.dx, y = o.base - .4 + r * (.25 + sag * 1.15), neck = r * (1 - .72 * sag);
+  if (r < .3) return;
+  body(g, x, y, r, .92); g.beginPath(); g.moveTo(x - neck, o.base - 1.2);
+  g.bezierCurveTo(x - neck * .7, o.base + r * .3 * sag, x - r, y - r * .8, x - r, y); g.arc(x, y, r, Math.PI, 0, true);
+  g.bezierCurveTo(x + r, y - r * .8, x + neck * .7, o.base + r * .3 * sag, x + neck, o.base - 1.2); g.fill();
+  if (r > 1.5) shine(g, x, y, r);
+}
+function drawSea(g) {
+  g.save(); g.beginPath(); g.arc(150, 150, 116, 0, 7); g.clip();
+  const sec = sea.sec, amp = .7 + 1.5 * sea.work, calm = x => amp * (Math.sin(x * .058 - sec * 2.6) + .6 * Math.sin(x * .031 + sec * 1.9)), y = (x, s = 0) => level(x) - s + calm(x + s * 14);
+  sea.glyphs.forEach((o, i) => { if (sea.emit[i].kind && sea.emit[i].kind !== 'spray') drawHang(g, o, sea.emit[i]); });
+  for (const d of sea.drops) drawDrop(g, d);
+  const wave = s => { g.beginPath(); g.moveTo(X0, 274); for (let x = X0; x <= 270; x += 3) g.lineTo(x, y(x, s)); g.lineTo(270, 274); };
+  g.globalAlpha = .17; g.fillStyle = '#4da3ff'; wave(3); g.fill();
+  const c = g.createLinearGradient(0, top0(), 0, 268); c.addColorStop(0, '#4da3ff'); c.addColorStop(1, '#123f78');
+  g.globalAlpha = .5; g.fillStyle = c; wave(0); g.fill();
+  g.globalAlpha = .75; g.strokeStyle = '#a9d6ff'; g.lineWidth = 1.1; g.beginPath(); for (let x = X0; x <= 270; x += 3) g.lineTo(x, y(x)); g.stroke();
+  g.fillStyle = '#a9d6ff'; g.strokeStyle = '#bfe0ff';
+  for (const r of sea.rings) { const q = r.age / .8; g.globalAlpha = .55 * (1 - q); g.lineWidth = 1; g.beginPath(); g.ellipse(r.x, level(r.x) + 4, 3 + r.r * 6 * q, .8 + r.r * 1.1 * q, 0, 0, 7); g.stroke(); }
+  for (const a of sea.air) { g.globalAlpha = .6; g.lineWidth = .6; g.beginPath(); g.arc(a.x, a.y, a.r, 0, 7); g.stroke(); }
+  for (const b of sea.bits) { g.globalAlpha = .9; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+  if (sea.work < .4) for (let i = 0; i < 3; i++) { const f = (sec / 3.6 + i / 3) % 1; g.globalAlpha = (1 - sea.work / .4) * Math.sin(Math.PI * f) * .8; g.fillStyle = '#9db1c6'; g.font = `600 ${9 + 8 * f}px system-ui,sans-serif`; g.fillText('z', 190 + 18 * f + 2 * Math.sin(f * 9), 78 - 22 * f); }
   g.restore();
 }
+const BIAS = [-.07, .08, 0, .05, -.03, .06], hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+function drawWet(g, k) {
+  const W = by(WET, sea.rh), sec = sea.sec;
+  sea.glyphs.forEach((o, i) => {
+    const lv = clamp(W + BIAS[i % 6] * (1 - Math.abs(2 * W - 1)) * 1.6 + .012 * Math.sin(sec * .9 + i * 2), 0, 1.1), edge = o.base - o.cap * lv, c = g.createLinearGradient(0, edge, 0, o.base + 1);
+    const line = x => edge + (lv > 1.02 ? -3 : 1) * (1.9 * Math.sin(x * .34 + i * 1.7 + sec * .5) + 1.2 * Math.sin(x * .8 - sec * .8 + i));
+    c.addColorStop(0, '#9fd2ff'); c.addColorStop(.25, '#5cacff'); c.addColorStop(1, '#2478d8');
+    g.globalAlpha = 1; g.fillStyle = c; g.beginPath(); g.moveTo(o.x - 1, o.base + 3);
+    for (let x = o.x - 1; x <= o.x + o.w + 1; x += 1.5) g.lineTo(x, line(x));
+    g.lineTo(o.x + o.w + 1, o.base + 3); g.fill();
+    g.strokeStyle = '#eaf6ff'; g.lineWidth = 1.1; g.globalAlpha = .9; g.beginPath(); for (let x = o.x - 1; x <= o.x + o.w + 1; x += 1.5) g.lineTo(x, line(x)); g.stroke();
+    // Damp zone right above the water line, then single beads on the dry part.
+    const f = g.createLinearGradient(0, edge - 9, 0, edge); f.addColorStop(0, '#5cacff00'); f.addColorStop(1, '#5cacff66'); g.globalAlpha = 1; g.fillStyle = f; g.fillRect(o.x - 1, edge - 9, o.w + 2, 9 + 2);
+    if (o.c === '.') return;
+    for (let j = 0, n = Math.round(4 + W * 26); j < n; j++) {
+      const x = o.x + o.w * hash(i * 31 + j + 1), y = o.base - o.cap * hash(i * 57 + j * 3 + 2), r = (.8 + 1.5 * hash(j + i * 7)) * o.big;
+      if (y > edge - 2) continue;
+      body(g, x, y, r, .95); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = .9; g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * .3, y - r * .35, r * .25, 0, 7); g.fill();
+    }
+  });
+  for (const s of sea.slides) {
+    const t = g.createLinearGradient(0, s.a, 0, s.y); t.addColorStop(0, '#5cacff00'); t.addColorStop(1, '#5cacffcc');
+    g.globalAlpha = 1; g.strokeStyle = t; g.lineWidth = s.r * 1.1; g.beginPath(); g.moveTo(s.x, s.a); g.lineTo(s.x, s.y); g.stroke();
+    body(g, s.x, s.y, s.r, 1); shape(g, s.x, s.y, s.r, 1.7); shine(g, s.x, s.y, s.r);
+  }
+  // A band of light that passes over the wet characters.
+  const at = (sec * 42) % 420 - 60, l = g.createLinearGradient(at, 0, at + 34, 12); l.addColorStop(0, '#fff0'); l.addColorStop(.5, '#ffffff55'); l.addColorStop(1, '#fff0');
+  g.globalAlpha = W; g.fillStyle = l; g.fillRect(at - 10, 60, 60, 130);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(mask, 0, 0); g.globalCompositeOperation = 'source-over'; g.setTransform(k, 0, 0, k, 0, 0);
+}
+
 function flow(ms) {
-  const want = state && state.drying ? 1 : 0, dt = Math.min(.1, (ms - sea.last) / 1000), still = calm.matches || fails >= 2;
+  const still = calm.matches || fails >= 2, dt = still ? 0 : Math.min(.05, Math.max(0, (ms - sea.last) / 1000));
   sea.on = !!key && page === 0 && !!state && !document.hidden;
   if (!sea.on) return;
-  sea.last = ms;
-  const rh = state.rh === null ? 30 : state.rh, ease = still ? 1 : 1 - Math.exp(-2 * dt);
+  sea.last = ms; sea.sec += dt;
+  const want = state.drying ? 1 : 0, rh = state.rh === null ? 30 : state.rh, e = still ? 1 : 1 - Math.exp(-2 * dt);
   if (sea.work === null) { sea.work = want; sea.rh = rh; }
-  sea.work += (want - sea.work) * ease; sea.rh += (rh - sea.rh) * ease;
-  water(still ? .62 : ms / 1000);
+  sea.work += (want - sea.work) * e; sea.rh += (rh - sea.rh) * e;
+  const el = $('sea'), dpr = devicePixelRatio || 1, W = Math.round(el.clientWidth * dpr), H = Math.round(W * 274 / 300), k = W / 300;
+  if (W) {
+    for (const c of [el, $('wet')]) { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, 300, 274); }
+    measure(W, H, k);
+    for (let i = 0, n = Math.ceil(dt * 120); i < n; i++) step(dt / n);
+    drawSea(el.getContext('2d')); drawWet($('wet').getContext('2d'), k);
+  }
+  sea.spin += ((state.fan ? by(SPIN, sea.rh) : 0) - sea.spin) * (1 - Math.exp(-1.1 * dt)); sea.angle = (sea.angle + sea.spin * 360 * dt) % 360;
+  $('blades').setAttribute('transform', `rotate(${sea.angle.toFixed(1)} 12 12)`);
   if (still) sea.on = false; else requestAnimationFrame(flow);     // a still picture is redrawn with the next reading
 }
-function wake() { if (!sea.on) { sea.on = true; requestAnimationFrame(flow); } }
+return () => { if (!sea.on) { sea.on = true; requestAnimationFrame(flow); } };
+})();
 
 // ---------- graphs ----------
 const dayText = (t, full) => new Date(t * 1000).toLocaleString('en-GB', full ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : days === 1 ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });

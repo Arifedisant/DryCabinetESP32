@@ -14,6 +14,12 @@ struct View {                               // one frame's input
   int update = -1;
 };
 
+// Everything that follows the humidity, the same as on the web page and in the app.
+struct Pt { float rh, v; };
+const Pt WET[8] = {{30, .04f}, {36, .10f}, {41, .22f}, {45, .40f}, {50, .55f}, {60, .78f}, {70, .95f}, {80, 1}};    // wet part of the digits
+const Pt RATE[8] = {{30, .15f}, {36, .22f}, {41, .40f}, {45, 1.1f}, {50, 2.4f}, {60, 6}, {70, 10}, {80, 14}};      // drops per second
+const Pt SPIN[8] = {{30, .20f}, {36, .30f}, {41, .45f}, {45, .85f}, {50, 1.2f}, {60, 2}, {70, 2.7f}, {80, 3}};     // fan turns per second
+
 class Screen {
  public:
   explicit Screen(U8G2 &u) : g(u) {}
@@ -39,7 +45,8 @@ class Screen {
       if (fabsf(goal - shown) < 0.004f) shown = goal;
     } else hasRh = false;
     work += ((v.st.drying ? 1.0f : 0.0f) - work) * (1 - expf(-dt * 2.0f));
-    spin += ((v.st.fan ? 7.5f : 0.0f) - spin) * (1 - expf(-dt * 1.5f));
+    spin += ((v.st.fan ? TWO_PI * by(SPIN, shown) : 0.0f) - spin) * (1 - expf(-dt * 1.1f));
+    gap = dt;
     angle = fmodf(angle + spin * dt, TWO_PI);
 
     if (v.st.drying != lastDry || v.st.light != lastLight || v.code[0] || v.update >= 0) tWake = now;
@@ -76,10 +83,23 @@ class Screen {
   U8G2 &g;
   Page cur = MAIN, prev = MAIN;
   uint32_t tMove = 0, tLast = 0, tWake = 0;
-  float sec = 0, shown = 0, work = 1, spin = 0, angle = 0;
+  float sec = 0, gap = 0, shown = 0, work = 1, spin = 0, angle = 0;
   bool hasRh = false, lastDry = true, lastLight = false;
   int ox = 0, oy = 0, level = -1;
   bool asleep = false;
+
+  static float by(const Pt (&t)[8], float v) {
+    if (v <= t[0].rh) return t[0].v;
+    for (int i = 1; i < 8; i++) if (v <= t[i].rh) return t[i - 1].v + (t[i].v - t[i - 1].v) * (v - t[i - 1].rh) / (t[i].rh - t[i - 1].rh);
+    return t[7].v;
+  }
+  enum Kind : uint8_t { TEAR, BEAD, LONG, FAT, TWIN, SPRAY, BIT };       // BIT = splash
+  struct Hang { bool on = false; Kind kind = TEAR; float wait = 0.5f, age = 0, dur = 1; } hang[4];
+  struct Drop { bool on = false; Kind kind = TEAR; float x = 0, y = 0, vx = 0, v = 0; } drops[28];
+  static float rnd(float a, float b) { return a + (b - a) * (esp_random() >> 8) / 16777216.0f; }
+  void add(Kind k, float x, float y, float vx, float v) {
+    for (Drop &d : drops) if (!d.on) { d.on = true; d.kind = k; d.x = x; d.y = y; d.vx = vx; d.v = v; return; }
+  }
 
   static float ease(float p) { p = constrain(p, 0.0f, 1.0f); return p * p * (3 - 2 * p); }
   void center(const char *s, int y) { g.drawStr((128 - g.getStrWidth(s)) / 2 + ox - 1, y + oy, s); }
@@ -173,6 +193,7 @@ class Screen {
     meter(x, base, 32, ten);
     meter(x + w, base, 32, unit);
     g.setMaxClipWindow();
+    wet(x, w, base, 32, 0); wet(x + w, w, base, 32, 1);
     int k = x + 2 * w + 1;
     g.drawBox(k, base - 3, 3, 3);
     g.setFont(u8g2_font_logisoso16_tn);
@@ -236,36 +257,57 @@ class Screen {
     if (tv.tv_usec < 550000) { g.drawBox(x + 2 * w + 3, base - 8, 2, 2); g.drawBox(x + 2 * w + 3, base - 3, 2, 2); }
   }
 
+  // One falling drop. Its place is relative to the water picture, so it survives the shift against burn-in.
+  void drawDrop(const Drop &d, int x, int y) {
+    int cx = roundf(x + d.x), cy = roundf(y + d.y);
+    switch (d.kind) {
+      case TEAR: drop(cx, cy, 2); break;
+      case BEAD: g.drawBox(cx - 1, cy - 1, 2, 2); break;
+      case LONG: g.drawVLine(cx, cy - 6, 5); g.drawBox(cx - 1, cy - 2, 3, 3); break;
+      case FAT: { int w = (int)(sec * 14) & 1; g.drawBox(cx - 2 - w, cy - 1 - !w, 5 + 2 * w, 3 + 2 * !w); g.drawBox(cx - 1 - w, cy - 2 - !w, 3 + 2 * w, 5 + 2 * !w); break; }
+      case TWIN: g.drawDisc(cx, cy, 1); g.drawPixel(cx, cy - 3); g.drawPixel(cx, cy - 5); g.drawPixel(cx, cy - 6); break;
+      default: g.drawPixel(cx, cy);
+    }
+  }
+
+  // More humid air: more and bigger drops, and a higher water level.
   void water(int x, int y, int H) {
     const int W = 54;
     const bool big = H > 25;
-    const int fin = big ? 5 : 3, rMax = 2, grow = y + fin + 3;
+    const int fin = big ? 5 : 3, grow = fin + 3;
     g.drawBox(x, y, W, 2);
     for (int i = 0; i <= 6; i++) g.drawVLine(x + 2 + i * 8, y + 2, fin);
-    float top = y + H - (big ? 4 : 2) - (big ? 8 : 2) * constrain((shown - 30) / 30, 0.0f, 1.0f);
-    static const float PH[4] = {0.0f, 0.55f, 0.27f, 0.81f};
+    const float top = H - (big ? 4 : 2) - (big ? 8 : 2) * constrain((shown - 30) / 30, 0.0f, 1.0f), pull = big ? 95 : 45;
     static const uint8_t PX[4] = {10, 34, 22, 46};
-    for (int i = 0; i < 4 && work > 0.05f; i++) {
-      float f = fmodf(sec / 1.9f + PH[i], 1.0f), cx = x + PX[i];
-      if (f < 0.45f) {
-        int r = roundf(f / 0.45f * rMax * work);
-        if (r > 0) g.drawDisc(cx, grow, r);
-      } else if (work > 0.5f) {
-        float t = (f - 0.45f) / 0.55f, yy = grow + 1 + t * t * (big ? 46 : 20);
-        if (yy < top) drop(cx, yy, 2);
-        else {
-          float q = (yy - top) / (big ? 6 : 4);
-          if (q < 2) {
-            g.drawPixel(cx - 2 - q * 2, top - 3 + q * q);
-            g.drawPixel(cx + 2 + q * 2, top - 3 + q * q);
-            g.drawPixel(cx, top - 4 + q * q);
-          }
+    const float mean = 4 / (0.45f * by(RATE, shown));       // four places, a smaller picture than in the app
+    for (int i = 0; i < 4; i++) {
+      Hang &h = hang[i];
+      if (h.on) {
+        h.age += gap;
+        int r = h.kind == SPRAY ? 0 : roundf(min(1.0f, h.age / h.dur) * (h.kind == BEAD || h.kind == TWIN ? 1 : 2));
+        if (r > 0) g.drawDisc(x + PX[i], y + grow, r);
+        if (h.age >= h.dur) {
+          h.on = false; h.wait = -logf(rnd(0.001f, 1)) * max(0.05f, mean - h.dur);
+          if (h.kind == SPRAY) for (int k = 0; k < 3; k++) add(SPRAY, PX[i] + rnd(-3, 3), grow + rnd(-1, 2), rnd(-4, 4), rnd(0, 8));
+          else add(h.kind, PX[i], grow + 1, 0, 2);
         }
+      } else if (work > 0.5f && (h.wait = min(h.wait, mean * 2.5f) - gap) <= 0) {
+        float q = constrain((shown - 40) / 30, 0.0f, 1.0f), p = rnd(0, 1);
+        h.on = true; h.age = 0; h.dur = constrain(mean * 0.55f, 0.25f, 1.6f);
+        h.kind = p < 0.40f - 0.28f * q ? BEAD : p < 0.70f - 0.28f * q ? TEAR : p < 0.78f - 0.14f * q ? LONG : p < 0.84f + 0.02f * q ? FAT : p < 0.93f ? TWIN : SPRAY;
       }
+    }
+    for (Drop &d : drops) if (d.on) {
+      d.v += pull * gap; d.y += d.v * gap; d.x += d.vx * gap;
+      if (d.y < top || d.v < 0) { drawDrop(d, x, y); continue; }
+      d.on = false;
+      if (d.kind >= SPRAY) continue;
+      int n = d.kind == FAT ? 5 : d.kind == BEAD ? 2 : 3;
+      for (int k = 0; k < n; k++) { float s = 2.0f * k / (n - 1) - 1; add(BIT, d.x + 2 * s, top - 1, s * (d.kind == FAT ? 15 : 9), -sqrtf(2 * pull * (big ? 5 : 2)) * (d.kind == FAT ? 1.2f : 0.9f) * (1 - 0.3f * fabsf(s))); }
     }
     float amp = (big ? 0.5f : 0.3f) + (big ? 1.1f : 0.7f) * work;
     for (int i = 0; i < W; i++) {
-      int a = roundf(top + amp * 0.6f * (sinf(i * 0.32f + sec * 3) + sinf(i * 0.17f - sec * 2.1f)));
+      int a = roundf(y + top + amp * 0.6f * (sinf(i * 0.32f + sec * 3) + sinf(i * 0.17f - sec * 2.1f)));
       g.drawVLine(x + i, a, y + H - a);
     }
     if (work < 0.4f) {
@@ -273,9 +315,24 @@ class Screen {
       for (int i = 0; i < 3; i++) {
         float f = fmodf(sec / 3.6f + i / 3.0f, 1.0f);
         g.setFont(big ? F[min(2, (int)(f * 3))] : F[0]);
-        g.drawStr(x + 20 + f * 14 + 2 * sinf(f * 9), top - 2 - f * (big ? 10 : 3), "z");
+        g.drawStr(x + 20 + f * 14 + 2 * sinf(f * 9), y + top - 2 - f * (big ? 10 : 3), "z");
       }
     }
+  }
+
+  // The wet part of a large digit (the small ones have too few pixels for it): a dark wavy water line, with small bubbles that rise below it.
+  void wet(int x, int w, int base, int h, int n) {
+    static const int8_t LEAN[4] = {-2, 2, 0, 1};
+    float part = by(WET, shown), edge = base - h * part + LEAN[n & 3] * h / 32.0f;
+    if (part > 0.97f) edge = base - h - 2;
+    g.setDrawColor(0);
+    for (int i = 0; i < w; i++) g.drawPixel(x + i, roundf(edge + (h > 20 ? 1.3f : 0.8f) * sinf(i * 0.55f + sec * 2.2f + n * 1.7f)));
+    for (int i = 0; i < (h > 20 ? 5 : 2); i++) {
+      float f = fmodf(sec * (0.16f + 0.03f * i) + i * 0.37f + n * 0.21f, 1.0f);
+      int by = base - 2 - f * h, bx = x + (i * 7 + n * 5 + 2) % w;
+      if (by > edge + 3) g.drawPixel(bx, by);
+    }
+    g.setDrawColor(1);
   }
 
   static int sx(float rh) { return 4 + roundf(constrain((rh - 30) / 30, 0.0f, 1.0f) * 118); }
