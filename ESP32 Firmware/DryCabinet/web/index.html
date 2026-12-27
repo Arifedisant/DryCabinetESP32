@@ -406,6 +406,8 @@ function chart(id, list, get, unit, color, band) {
   const span = days * 86400, now = Date.now() / 1000, from = now - span, size = span / (days === 1 ? 120 : 240), sums = new Map();
   for (const r of list) { const k = Math.floor(r.t / size), a = sums.get(k) || [0, 0, 0]; a[0] += r.t; a[1] += get(r); a[2]++; sums.set(k, a); }
   const pts = [...sums.values()].map(a => [a[0] / a[2], a[1] / a[2]]).sort((a, b) => a[0] - b[0]);
+  // End the line at the reading of this moment, so a power outage shows at once instead of after the next saved record.
+  if (state && !state.lost && get(state) !== null && Date.now() - histAt < 600000 && state.time > pts[pts.length - 1][0]) pts.push([state.time, get(state)]);
   const left = 34, bottom = h - 22, top = 8, vs = pts.map(p => p[1]).concat(band || []);
   let lo = Math.min(...vs), hi = Math.max(...vs);
   const tick = hi - lo > 30 ? 10 : hi - lo > 8 ? 5 : 2;
@@ -487,7 +489,7 @@ async function poll() {
       // Another phone may have changed a setting, so read them again when nobody is editing here.
       if (!cfg || (Date.now() - cfgAt > 10000 && Date.now() - touched > 5000)) { const c = await api('settings'); if (!cfg || Date.now() - touched > 5000) { cfg = c; cfgAt = Date.now(); drawCfg(); } }
       drawState(); layout();
-      if (Date.now() - histAt > 300000) await loadHist();
+      if (Date.now() - histAt > 300000) await loadHist(); else drawHist();
     } catch (e) {
       if (e.code === 401) { lost(); break; }
       fails++; layout();

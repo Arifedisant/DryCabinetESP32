@@ -1,7 +1,7 @@
 # Shop Manual: Dry Cabinet ESP32
 
 Service manual for the **Andbon AD-80S** dry cabinet with its control board replaced by an ESP32.
-Applies to firmware 1.0.22 and Android app 1.4.7.
+Applies to firmware 1.0.23 and Android app 1.4.8.
 
 Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it works](#3-how-it-works) · [Safety](#4-safety) · [Installation](#5-installation) · [Firmware](#6-installing-the-firmware) · [WiFi and phone](#7-connecting-wifi-and-a-phone) · [Operation](#8-operation) · [Testing](#9-testing) · [Troubleshooting](#10-troubleshooting) · [Reference readings](#11-reference-readings) · [Maintenance](#12-maintenance)
 

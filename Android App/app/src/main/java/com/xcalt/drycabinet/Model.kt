@@ -35,7 +35,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     var update by mutableStateOf<Update?>(null)
     var lightBusy by mutableStateOf(false); private set
     var bundled by mutableStateOf<Firmware?>(null); private set
-    private var historyAt = 0L
+    var historyAt = 0L; private set
     private var configAt = 0L
     private var editAt = 0L
     private var searchJob: Job? = null

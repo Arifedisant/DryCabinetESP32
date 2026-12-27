@@ -60,7 +60,9 @@ fun HistoryScreen(m: Model) {
             return@Column
         }
         val s = m.state
-        Chart("Humidity", "%", list, { it.rh }, days, now, Blue, s?.let { it.stop..it.start })
+        // End the line at the reading of this moment, so a power outage shows at once instead of after the next saved record.
+        val live = s?.takeIf { !it.lost && !m.offline && now * 1000 - m.historyAt < 600_000 }
+        Chart("Humidity", "%", list, { it.rh }, live?.rh, days, now, Blue, s?.let { it.stop..it.start })
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile("Lowest", "%.1f %%".format(list.minOf { it.rh }), Modifier.weight(1f))
             Tile("Average", "%.1f %%".format(list.map { it.rh }.average()), Modifier.weight(1f))
@@ -70,15 +72,17 @@ fun HistoryScreen(m: Model) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             Tile("Time spent dehumidifying", "${minutes / 60} h ${minutes % 60} min  (${list.sumOf { it.run } / list.size} %)", Modifier.fillMaxWidth())
         }
-        Chart("Temperature", "°C", list, { it.temp }, days, now, Color(0xFFF08A4B), null)
+        Chart("Temperature", "°C", list, { it.temp }, live?.temp, days, now, Color(0xFFF08A4B), null)
     }
 }
 
 @Composable
-private fun Chart(title: String, unit: String, list: List<Rec>, value: (Rec) -> Float, days: Int, now: Long, color: Color, band: ClosedFloatingPointRange<Float>?) {
+private fun Chart(title: String, unit: String, list: List<Rec>, value: (Rec) -> Float, live: Float?, days: Int, now: Long, color: Color, band: ClosedFloatingPointRange<Float>?) {
     // Long ranges are averaged so the line stays readable.
     val step = days * 86400L / if (days == 1) 120 else 240
-    val pts = remember(list) { list.groupBy { it.t / step }.map { (_, g) -> g.map { it.t }.average().toLong() to g.map(value).average().toFloat() }.sortedBy { it.first } }
+    val saved = remember(list) { list.groupBy { it.t / step }.map { (_, g) -> g.map { it.t }.average().toLong() to g.map(value).average().toFloat() }.sortedBy { it.first } }
+    val pts = if (live != null && now > saved.last().first) saved + (now to live) else saved
+    val shown by rememberUpdatedState(pts)
     var touch by remember(list) { mutableStateOf<Pair<Long, Float>?>(null) }
     val measure = rememberTextMeasurer()
     val label = TextStyle(color = Dim, fontSize = 12.sp)
@@ -92,7 +96,7 @@ private fun Chart(title: String, unit: String, list: List<Rec>, value: (Rec) -> 
         Spacer(Modifier.height(10.dp))
         Canvas(Modifier.fillMaxWidth().height(if (band != null) 230.dp else 160.dp).pointerInput(list) {
             val left = 34.dp.toPx()
-            fun set(x: Float) { val t = from + ((x - left) / (size.width - left) * days * 86400).toLong(); touch = pts.minByOrNull { abs(it.first - t) } }
+            fun set(x: Float) { val t = from + ((x - left) / (size.width - left) * days * 86400).toLong(); touch = shown.minByOrNull { abs(it.first - t) } }
             awaitEachGesture {
                 val d = awaitFirstDown()
                 set(d.position.x)
