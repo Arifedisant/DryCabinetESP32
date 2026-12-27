@@ -1,7 +1,7 @@
 # Shop Manual: Dry Cabinet ESP32
 
 Service manual for the **Andbon AD-80S** dry cabinet with its control board replaced by an ESP32.
-Applies to firmware 1.0.24 and Android app 1.4.9.
+Applies to firmware 1.0.25 and Android app 1.4.10.
 
 Contents: [Status](#1-status) · [Specifications](#2-specifications) · [How it works](#3-how-it-works) · [Safety](#4-safety) · [Installation](#5-installation) · [Firmware](#6-installing-the-firmware) · [WiFi and phone](#7-connecting-wifi-and-a-phone) · [Operation](#8-operation) · [Testing](#9-testing) · [Troubleshooting](#10-troubleshooting) · [Reference readings](#11-reference-readings) · [Maintenance](#12-maintenance)
 
@@ -24,6 +24,7 @@ Built, tested and fully working on a real Andbon AD-80S.
 | Automatic light | on above 47%, off at 46% or after 5 minutes |
 | Quiet hours | 1 AM to 5 AM: screen off, no automatic light |
 | History | one point every 12 minutes, kept for about 31 days |
+| Hour meter | total running time of the dehumidifier and the fan, kept through power cuts and updates |
 | Network | 2.4 GHz home WiFi, no outside server. From away through ZeroTier |
 
 ## 3. How it works
@@ -156,7 +157,7 @@ The home router (or another device that is always on) must be a member of your Z
 
 | App page | Content |
 |---|---|
-| Now | Humidity, temperature, fan, light button, cabinet screen switch |
+| Now | Humidity, temperature, fan, light button, cabinet screen switch, hour meter |
 | History | Graph for 24 hours, 7 days or 30 days |
 | Test | Switches each relay by hand, returns to automatic after 2 minutes |
 | Settings | Humidity limits, light, alerts, brightness, quiet hours, firmware |

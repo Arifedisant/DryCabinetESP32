@@ -51,6 +51,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tiles.three .tile{padding:16px 14px}
 .on.fan{color:var(--blue)}.fan{color:var(--dim)}
 .tap{cursor:pointer}.tap svg.i{width:30px;height:30px;color:var(--dim);transition:color .25s}.tap:has(.sw:checked) svg.i{color:var(--lit)}
+.hm b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}.hm span{margin-left:14px;white-space:nowrap}
 .sw{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;margin:0;flex:none;transition:background .2s;cursor:pointer}
 .sw:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:transform .2s}
 .sw:checked{background:var(--green)}.sw:checked:after{transform:translateX(22px)}.sw:disabled{opacity:.45}
@@ -118,6 +119,7 @@ dialog .row{justify-content:flex-end}dialog .btn{width:auto;min-height:44px}
   </div>
   <label class="card row tap" style="--lit:#ffd66b"><svg class="i"><use href="#bulb"/></svg><span class="grow"><h2>Light</h2><small id="lightT"></small></span><input type="checkbox" role="switch" class="sw" id="light" aria-label="Light"></label>
   <label class="card row tap" style="--lit:var(--blue)"><svg class="i"><use href="#panel"/></svg><span class="grow"><h2>Cabinet screen</h2><small id="scrT"></small></span><input type="checkbox" role="switch" class="sw" id="scr" aria-label="Cabinet screen"></label>
+  <div class="card row" id="hm" hidden><svg class="i dim" style="width:30px;height:30px"><use href="#meter"/></svg><span class="grow"><h2>Hour meter</h2><small class="hm">Dehumidifier <b id="hmDry"></b><span>Fan <b id="hmFan"></b></span></small></span></div>
 </section>
 
 <section id="p1" hidden>
@@ -188,6 +190,7 @@ dialog .row{justify-content:flex-end}dialog .btn{width:auto;min-height:44px}
   <symbol id="iTemp" viewBox="0 0 24 24"><path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0ZM12 9v8"/></symbol>
   <symbol id="panel" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM12 17v3M8 20h8"/></symbol>
   <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></symbol>
+  <symbol id="meter" viewBox="0 0 24 24"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 2M9.5 2h5"/></symbol>
   <symbol id="warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19ZM12 10v4M12 17v.1"/></symbol>
   <symbol id="wifi" viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M12 18v.1M4 3l16 18"/></symbol>
 </svg>
@@ -287,11 +290,12 @@ function drawState() {
   text('goal', `Target ${s.stop.toFixed(0)} to ${s.start.toFixed(0)} %`);
   text('temp', s.temp === null ? 'No reading' : s.temp.toFixed(1) + ' °C');
   text('fan', s.fan ? 'Running' : 'Off'); $('fanI').classList.toggle('on', s.fan);
+  show('hm', s.dryRun !== undefined); if (s.dryRun !== undefined) { text('hmDry', (s.dryRun / 3600).toFixed(1) + ' h'); text('hmFan', (s.fanRun / 3600).toFixed(1) + ' h'); }
   if (!busy) $('light').checked = s.light;
   text('lightT', !s.light ? 'Off' : s.lightLeft > 0 ? 'On. Turns off in ' + clock(s.lightLeft) : 'On');
   if (cfg) {
     $('scr').checked = !cfg.dark && !s.isNight; $('scr').disabled = s.isNight;
-    text('scrT', s.isNight ? `Night hours. Back on at ${hour(cfg.nightTo)}.` : cfg.dark ? 'Off. Humidity control keeps running.' : 'On');
+    text('scrT', s.isNight || cfg.dark ? 'Off' : 'On');
   }
   for (const k of [1, 3, 4]) {
     const on = s['k' + k];

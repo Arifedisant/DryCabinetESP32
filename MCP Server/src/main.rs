@@ -157,6 +157,15 @@ fn save(p: &Path, text: &str) -> Res<()> {
     std::fs::write(&t, text).and_then(|_| std::fs::rename(&t, p)).map_err(|e| format!("Cannot write {}: {e}", p.display()))
 }
 
+const HOURS: &str = "Hour Meter.json";
+/// Seconds of drying and of the fan in the backup, 0 when there is none yet.
+fn hour_meter(dir: &Path) -> Res<(u64, u64)> {
+    let p = dir.join(HOURS);
+    if !p.exists() { return Ok((0, 0)); }
+    let v: Value = std::fs::read(&p).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string())).map_err(|e| format!("Cannot read {}: {e}", p.display()))?;
+    Ok((v["dryRun"].as_u64().unwrap_or(0), v["fanRun"].as_u64().unwrap_or(0)))
+}
+
 /// Adds what is new to one CSV file per year. Old rows are never removed. Settings get a new file when they changed.
 fn backup() -> Res<Value> {
     let dir = folder()?;
@@ -186,6 +195,12 @@ fn backup() -> Res<Value> {
     let last = files(&dir, "Settings ", ".json")?.pop().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok());
     let changed = last != Some(json!(set));
     if changed { save(&dir.join(format!("Settings {}.json", when(now()).replace(':', "."))), &serde_json::to_string_pretty(&set).unwrap())?; }
+    let s = call_json("GET", "/api/state", "")?;
+    if let (Some(d), Some(f)) = (s["dryRun"].as_u64(), s["fanRun"].as_u64()) {
+        // Another ESP32 starts at zero. Its low numbers must not replace the real ones before they are restored.
+        let (had_d, had_f) = hour_meter(&dir)?;
+        save(&dir.join(HOURS), &format!("{}\n", json!({"dryRun": d.max(had_d), "fanRun": f.max(had_f)})))?;
+    }
     Ok(json!({"folder": dir, "records_added": added, "records_in_these_years": total, "settings_saved": changed}))
 }
 
@@ -204,7 +219,9 @@ fn restore(a: &Value) -> Res<Value> {
     let mut added = 0;
     for (d, recs) in &days { added += call_json("POST", "/api/history", &format!("day={d}&recs={recs}"))?["added"].as_i64().unwrap_or(0); }
     let changed = match &set { Some(s) => change(s)?["changed"].clone(), None => json!("no settings in the backup") };
-    Ok(json!({"days": days.len(), "records_restored": added, "settings_changed": changed}))
+    let (d, f) = hour_meter(&dir)?;
+    let hours = if d + f == 0 { json!("no hour meter in the backup") } else { let s = call_json("POST", "/api/hours", &format!("dry={d}&fan={f}"))?; json!({"dryRun": s["dryRun"], "fanRun": s["fanRun"]}) };
+    Ok(json!({"days": days.len(), "records_restored": added, "settings_changed": changed, "hour_meter": hours}))
 }
 
 fn history(a: &Value) -> Res<Value> {
@@ -330,7 +347,7 @@ fn tools() -> Value {
     let none = json!({"type": "object", "properties": {}});
     let read = json!({"readOnlyHint": true});
     json!([
-        {"name": "cabinet_status", "description": "Dry cabinet now: humidity, temperature, drying, fan, light, alerts, firmware, uptime.", "inputSchema": none, "annotations": read},
+        {"name": "cabinet_status", "description": "Dry cabinet now: humidity, temperature, drying, fan, light, alerts, firmware, uptime, hour meter (dryRun and fanRun = total running time in seconds).", "inputSchema": none, "annotations": read},
         {"name": "cabinet_history", "description": "Humidity and temperature history of the dry cabinet: lowest, average, highest, how often and how long drying rested, power gaps.",
          "inputSchema": {"type": "object", "properties": {"hours": {"type": "number", "description": "how far back, default 24, at most 744"}, "points": {"type": "boolean", "description": "also list every 12 minute record"}}}, "annotations": read},
         {"name": "cabinet_settings", "description": "Read the dry cabinet settings.", "inputSchema": none, "annotations": read},

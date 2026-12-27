@@ -12,6 +12,7 @@
 
 extern Preferences prefs;
 void saveSettings(const Settings &s);
+void saveHours();
 void setDark(bool dark);
 void setNight(const Night &n);
 
@@ -42,6 +43,20 @@ bool wasUp = false, tryNow = false, scanning = false, wipeWifi = false;
 
 // ---------- history: one small file per day, 31 days kept ----------
 String dayFile(uint32_t day) { return "/h" + String(day); }
+
+// Running time so far, from the share of drying in every record. The fan also runs 2 of every 30 minutes at rest.
+Hours hoursFromHistory() {
+  static Rec buf[60];
+  uint32_t dry = 0, rest = 0;
+  File root = LittleFS.open("/");
+  while (File e = root.openNextFile()) {
+    if (e.name()[0] != 'h') continue;
+    for (int n; (n = e.read((uint8_t *)buf, sizeof buf) / (int)sizeof(Rec)) > 0;)
+      for (int i = 0; i < n; i++) { uint32_t d = SLOT_SEC * min<uint32_t>(buf[i].run, 100) / 100; dry += d; rest += SLOT_SEC - d; }
+  }
+  Hours h; h.dry = dry; h.fan = dry + rest / 15;
+  return h;
+}
 
 void storeRec(const Rec &r) {
   static uint32_t lastDay = 0;
@@ -153,20 +168,30 @@ const char *tf(bool v) { return v ? "true" : "false"; }
 
 void state() {
   if (!guard()) return;
-  Status s; Settings c;
-  { Lock l; s = sh.st; c = sh.cfg; }
-  char rh[12] = "null", t[12] = "null", b[560];
+  Status s; Settings c; Hours h;
+  { Lock l; s = sh.st; c = sh.cfg; h = sh.hours; }
+  char rh[12] = "null", t[12] = "null", b[640];
   if (s.ok) { snprintf(rh, sizeof rh, "%.1f", s.rh); snprintf(t, sizeof t, "%.1f", s.temp); }
   snprintf(b, sizeof b,
            "{\"rh\":%s,\"temp\":%s,\"drying\":%s,\"fan\":%s,\"light\":%s,\"lightLeft\":%u,"
            "\"low\":%s,\"high\":%s,\"lost\":%s,\"stop\":%.1f,\"start\":%.1f,\"time\":%u,\"up\":%u,\"rssi\":%d,"
-           "\"k1\":%s,\"k3\":%s,\"k4\":%s,\"testLeft\":%u,\"isNight\":%s,"
+           "\"k1\":%s,\"k3\":%s,\"k4\":%s,\"testLeft\":%u,\"isNight\":%s,\"dryRun\":%u,\"fanRun\":%u,"
            "\"fw\":%d,\"fwName\":\"%s\"}",
            rh, t, tf(s.drying), tf(s.fan), tf(s.light), (unsigned)s.lightLeft, tf(s.low), tf(s.high), tf(s.lost),
            c.stopRh, c.startRh, timeValid() ? (unsigned)time(nullptr) : 0, (unsigned)(millis() / 1000), WiFi.RSSI(),
-           tf(s.k1), tf(s.k3), tf(s.k4), (unsigned)s.testLeft, tf(s.night),
+           tf(s.k1), tf(s.k3), tf(s.k4), (unsigned)s.testLeft, tf(s.night), (unsigned)h.dry, (unsigned)h.fan,
            FW_CODE, FW_NAME);
   json(200, b);
+}
+
+// Puts the hour meter back after the ESP32 was replaced: dry=seconds&fan=seconds. It can only be raised.
+void hoursPost() {
+  if (!guard()) return;
+  uint32_t d = strtoul(web.arg("dry").c_str(), nullptr, 10), f = strtoul(web.arg("fan").c_str(), nullptr, 10);
+  if (d > 2000000000UL || f > 2000000000UL) { json(400, "{\"error\":\"hours\"}"); return; }
+  { Lock l; sh.hours.dry = max(sh.hours.dry, d); sh.hours.fan = max(sh.hours.fan, f); }
+  saveHours();
+  state();
 }
 
 void sendSettings() {
@@ -514,6 +539,7 @@ void task(void *) {
   web.on("/api/test", HTTP_POST, testPost);
   web.on("/api/history", HTTP_GET, historyGet);
   web.on("/api/history", HTTP_POST, historyPost);
+  web.on("/api/hours", HTTP_POST, hoursPost);
   web.on("/api/update", HTTP_POST, updateDone, updateRaw);
   web.on("/api/wifi/forget", HTTP_POST, [] { if (guard()) { json(200, "{\"ok\":true}"); wipeWifi = true; } });
   web.on("/api/setup", HTTP_GET, setupGet);
@@ -552,7 +578,7 @@ void task(void *) {
       if (sh.code[0] && (int32_t)(millis() - sh.codeEnd) > 0) sh.code[0] = 0;
     }
     if (wipeWifi) { wipeWifi = false; delay(300); forgetWifi(); tLost = millis() - 6 * MINUTE; }
-    if (tRestart && millis() - tRestart > 1200) ESP.restart();
+    if (tRestart && millis() - tRestart > 1200) { saveHours(); ESP.restart(); }
     sh.netAlive = true;
     delay(2);
   }

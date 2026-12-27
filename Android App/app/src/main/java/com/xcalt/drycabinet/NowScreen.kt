@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.*
@@ -33,12 +34,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.cos
@@ -74,9 +78,27 @@ fun NowScreen(m: Model) {
         val c = m.config
         if (c != null && s.fw >= 105) SwitchRow(
             Icons.Rounded.Monitor, Blue, "Cabinet screen",
-            if (s.isNight) "Night hours. Back on at ${hour(c.nightTo)}." else if (c.dark) "Off. Humidity control keeps running." else "On",
+            if (s.isNight || c.dark) "Off" else "On",
             !c.dark && !s.isNight, !m.offline && !s.isNight, fade,
         ) { m.save(c.copy(dark = !it)) }
+        if (s.dryRun >= 0) HourMeter(s, fade)
+    }
+}
+
+@Composable
+private fun HourMeter(s: State, modifier: Modifier) = Row(
+    modifier.fillMaxWidth().background(Card, RoundedCornerShape(20.dp)).padding(horizontal = 22.dp, vertical = 14.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+) {
+    Icon(Icons.Rounded.Timer, null, tint = Dim, modifier = Modifier.size(30.dp))
+    Column(Modifier.weight(1f)) {
+        Text("Hour meter", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            for ((name, sec) in listOf("Dehumidifier" to s.dryRun, "Fan" to s.fanRun)) Text(buildAnnotatedString {
+                append("$name ")
+                withStyle(SpanStyle(MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)) { append("%.1f h".format(sec / 3600f)) }
+            }, color = Dim, fontSize = 14.sp, maxLines = 1)
+        }
     }
 }
 

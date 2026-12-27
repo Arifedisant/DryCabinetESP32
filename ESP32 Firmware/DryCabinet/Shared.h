@@ -6,6 +6,8 @@
 struct Rec { uint32_t t; int16_t rh10, temp10; uint8_t run; uint8_t pad[3]; };   // 12 bytes on flash and on the wire
 static_assert(sizeof(Rec) == 12, "Rec");
 
+struct Hours { uint32_t dry = 0, fan = 0; };   // hour meter: total running time in seconds, never goes back
+
 constexpr int SLOTS = 120;                  // 120 x 12 min = 24 h
 constexpr uint32_t SLOT_SEC = 720;
 
@@ -24,6 +26,7 @@ struct Shared {
   Settings cfg;
   Status st;
   bool dark = false;                        // screen switched off by hand; never stored, so power-up always starts lit
+  Hours hours;
   Night night;                              // stored apart from cfg
   bool cfgChanged = false;                  // web -> loop
   int8_t lightCmd = -1;                     // web -> loop: 0 off, 1 on

@@ -33,6 +33,7 @@ data class State(
     val low: Boolean, val high: Boolean, val lost: Boolean, val stop: Float, val start: Float,
     val up: Long, val rssi: Int, val fw: Int, val fwName: String,
     val k1: Boolean, val k3: Boolean, val k4: Boolean, val testLeft: Int, val isNight: Boolean,
+    val dryRun: Long, val fanRun: Long,                // hour meter in seconds, -1 on firmware before 1.0.25
 ) {
     constructor(j: JSONObject) : this(
         if (j.isNull("rh")) null else j.getDouble("rh").toFloat(),
@@ -42,6 +43,7 @@ data class State(
         j.getDouble("stop").toFloat(), j.getDouble("start").toFloat(),
         j.getLong("up"), j.getInt("rssi"), j.getInt("fw"), j.getString("fwName"),
         j.optBoolean("k1"), j.optBoolean("k3"), j.optBoolean("k4"), j.optInt("testLeft"), j.optBoolean("isNight"),
+        j.optLong("dryRun", -1), j.optLong("fanRun", -1),
     )
 }
 

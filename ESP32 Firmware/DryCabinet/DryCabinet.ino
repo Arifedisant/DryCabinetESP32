@@ -54,6 +54,28 @@ bool isNight = false;
 
 bool k1 = false, k3 = false, k4 = false;    // relays as driven; K4 on = drying interrupted
 
+Hours hoursSaved;
+void saveHours() {
+  Hours h;
+  { Lock l; h = sh.hours; }
+  if (h.dry == hoursSaved.dry && h.fan == hoursSaved.fan) return;
+  hoursSaved = h;
+  prefs.putBytes("hm", &h, sizeof h);
+}
+// Counts what the relays really do. Stored every 6 minutes of running and before a restart, so a power cut loses little.
+void hourMeter(uint32_t now) {
+  static uint32_t last = now, dryMs = 0, fanMs = 0;
+  uint32_t dt = now - last;
+  last = now;
+  if (!k4) dryMs += dt;
+  if (k1) fanMs += dt;
+  if (dryMs < 1000 && fanMs < 1000) return;
+  Hours h;
+  { Lock l; sh.hours.dry += dryMs / 1000; sh.hours.fan += fanMs / 1000; h = sh.hours; }
+  dryMs %= 1000; fanMs %= 1000;
+  if (h.dry - hoursSaved.dry >= 360 || h.fan - hoursSaved.fan >= 360) saveHours();
+}
+
 void relays(const int8_t *test) {
   k1 = test[1] >= 0 ? test[1] : fan.on;
   k3 = test[3] >= 0 ? test[3] : light.on;
@@ -145,6 +167,7 @@ void bootButton(uint32_t now) {
   if (now - t < 5000) return;
   prefs.remove("ssid"); prefs.remove("pass");
   for (int i = 0; i < net::MAX_KEYS; i++) prefs.remove(("k" + String(i)).c_str());
+  saveHours();
   ESP.restart();
 }
 
@@ -165,6 +188,9 @@ void setup() {
   reader.begin(PIN_SDA, PIN_SCL);
   screen.begin();
   if (!LittleFS.begin(true)) Serial.println("history storage unavailable");
+  if (prefs.getBytesLength("hm") == sizeof sh.hours) prefs.getBytes("hm", &sh.hours, sizeof sh.hours);
+  else sh.hours = net::hoursFromHistory();   // first start with an hour meter
+  hoursSaved = sh.hours;
   xTaskCreatePinnedToCore(net::task, "net", 10240, nullptr, 1, nullptr, 0);
   esp_task_wdt_init(10, true);
   esp_task_wdt_add(NULL);
@@ -228,6 +254,7 @@ void loop() {
   light.update(rh, ok, now, lc);
   uint8_t lit = !light.on ? 0 : light.byAuto ? 2 : 1;
   if (lit != litSaved) { litSaved = lit; prefs.putUChar("lit", lit); }
+  hourMeter(now);                           // the time since the last pass belongs to the relays as they were
   relays(test);
 
   Status st;
